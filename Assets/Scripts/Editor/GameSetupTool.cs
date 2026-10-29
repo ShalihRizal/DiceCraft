@@ -66,9 +66,9 @@ public class GameSetupTool : EditorWindow
 
     private static void AutoAssignReferences()
     {
-        var diceSpawner = FindFirstObjectByType<DiceSpawner>();
-        var gridSpawner = FindFirstObjectByType<GridSpawner>();
-        var enemySpawner = FindFirstObjectByType<EnemySpawner>();
+        var diceSpawner = FindAnyObjectByType<DiceSpawner>();
+        var gridSpawner = FindAnyObjectByType<GridSpawner>();
+        var enemySpawner = FindAnyObjectByType<EnemySpawner>();
 
         // 1. Link GridSpawner to DiceSpawner
         if (diceSpawner != null && gridSpawner != null)
@@ -169,7 +169,7 @@ public class GameSetupTool : EditorWindow
 
     private static void CheckManager<T>(string name) where T : MonoBehaviour
     {
-        var obj = FindFirstObjectByType<T>();
+        var obj = FindAnyObjectByType<T>();
         if (obj == null)
         {
             Debug.LogError($"❌ Missing {name} in the scene!");
@@ -182,7 +182,7 @@ public class GameSetupTool : EditorWindow
 
     private static void EnsureManager<T>(string name) where T : MonoBehaviour
     {
-        var obj = FindFirstObjectByType<T>();
+        var obj = FindAnyObjectByType<T>();
         if (obj == null)
         {
             GameObject go = new GameObject(name);
@@ -194,7 +194,7 @@ public class GameSetupTool : EditorWindow
 
     private static void ValidateDiceSpawner()
     {
-        var spawner = FindFirstObjectByType<DiceSpawner>();
+        var spawner = FindAnyObjectByType<DiceSpawner>();
         if (spawner != null)
         {
             if (spawner.gridGenerator == null) Debug.LogWarning("⚠️ DiceSpawner is missing GridGenerator reference.");
@@ -204,7 +204,7 @@ public class GameSetupTool : EditorWindow
 
     private static void ValidateGridSpawner()
     {
-        var spawner = FindFirstObjectByType<GridSpawner>();
+        var spawner = FindAnyObjectByType<GridSpawner>();
         if (spawner != null)
         {
             if (spawner.cellPrefab == null) Debug.LogError("❌ GridSpawner is missing Cell Prefab!");
@@ -213,7 +213,7 @@ public class GameSetupTool : EditorWindow
 
     private static void ValidateEnemySpawner()
     {
-        var spawner = FindFirstObjectByType<EnemySpawner>();
+        var spawner = FindAnyObjectByType<EnemySpawner>();
         if (spawner != null)
         {
             if (spawner.randomEnemyPool.Count == 0) 

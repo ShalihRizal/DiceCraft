@@ -2,8 +2,8 @@ using UnityEngine;
 using System.Collections.Generic;
 
 /// <summary>
-/// Manages difficulty scaling based on nodes completed (inspired by Genshin Impact's level scaling)
-/// Uses level-based multipliers similar to Genshin's system
+/// Manages difficulty scaling based on nodes completed.
+/// Scales enemy HP and ATK smoothly across floors while respecting per-archetype base stats.
 /// </summary>
 public class DifficultyManager : MonoBehaviour
 {
@@ -24,7 +24,7 @@ public class DifficultyManager : MonoBehaviour
     
     [Tooltip("Levels gained per node completed (lower = slower scaling)")]
     [Range(1, 5)]
-    public int levelsPerNode = 2;
+    public int levelsPerNode = 1;
 
     [Header("Multiplier Tables")]
     [Tooltip("HP multiplier curve by level")]
@@ -34,17 +34,17 @@ public class DifficultyManager : MonoBehaviour
     public AnimationCurve atkMultiplierCurve;
 
     [Header("Special Multipliers")]
-    [Tooltip("Elite enemy HP multiplier")]
-    public float eliteHPMultiplier = 2.0f;
+    [Tooltip("Elite enemy HP multiplier (applied if base HP is unscaled)")]
+    public float eliteHPMultiplier = 1.6f;
     
-    [Tooltip("Elite enemy ATK multiplier")]
-    public float eliteATKMultiplier = 1.5f;
+    [Tooltip("Elite enemy ATK multiplier (applied if base ATK is unscaled)")]
+    public float eliteATKMultiplier = 1.25f;
     
-    [Tooltip("Boss enemy HP multiplier")]
-    public float bossHPMultiplier = 5.0f;
+    [Tooltip("Boss enemy HP multiplier (applied if base HP is unscaled)")]
+    public float bossHPMultiplier = 3.5f;
     
-    [Tooltip("Boss enemy ATK multiplier")]
-    public float bossATKMultiplier = 2.0f;
+    [Tooltip("Boss enemy ATK multiplier (applied if base ATK is unscaled)")]
+    public float bossATKMultiplier = 1.6f;
 
     [Header("Current Multipliers (Read-Only)")]
     public float currentHPMultiplier = 1f;
@@ -56,8 +56,11 @@ public class DifficultyManager : MonoBehaviour
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
-            currentLevel = startingLevel; // Use starting level
+            startingLevel = Mathf.Clamp(startingLevel, 1, 5);
+            levelsPerNode = Mathf.Clamp(levelsPerNode, 1, 2);
+            currentLevel = startingLevel;
             InitializeDefaultCurves();
+            RecalculateMultipliers();
         }
         else
         {
@@ -67,30 +70,26 @@ public class DifficultyManager : MonoBehaviour
 
     void InitializeDefaultCurves()
     {
-        // Create default curves if not set
-        if (hpMultiplierCurve == null || hpMultiplierCurve.keys.Length == 0)
-        {
-            hpMultiplierCurve = new AnimationCurve();
-            // Genshin-like HP scaling: exponential growth
-            hpMultiplierCurve.AddKey(1, 1.0f);      // Level 1: 1x
-            hpMultiplierCurve.AddKey(10, 2.5f);     // Level 10: 2.5x
-            hpMultiplierCurve.AddKey(20, 5.0f);     // Level 20: 5x
-            hpMultiplierCurve.AddKey(30, 8.0f);     // Level 30: 8x
-            hpMultiplierCurve.AddKey(40, 12.0f);    // Level 40: 12x
-            hpMultiplierCurve.AddKey(50, 18.0f);    // Level 50: 18x
-        }
+        // Always ensure balanced roguelike scaling curves
+        hpMultiplierCurve = new AnimationCurve(
+            new Keyframe(1f, 1.0f),
+            new Keyframe(5f, 1.45f),
+            new Keyframe(10f, 2.1f),
+            new Keyframe(15f, 2.85f),
+            new Keyframe(20f, 3.75f),
+            new Keyframe(30f, 5.8f),
+            new Keyframe(50f, 11.0f)
+        );
 
-        if (atkMultiplierCurve == null || atkMultiplierCurve.keys.Length == 0)
-        {
-            atkMultiplierCurve = new AnimationCurve();
-            // ATK scales slower than HP (Genshin-like)
-            atkMultiplierCurve.AddKey(1, 1.0f);     // Level 1: 1x
-            atkMultiplierCurve.AddKey(10, 1.8f);    // Level 10: 1.8x
-            atkMultiplierCurve.AddKey(20, 2.8f);    // Level 20: 2.8x
-            atkMultiplierCurve.AddKey(30, 4.0f);    // Level 30: 4x
-            atkMultiplierCurve.AddKey(40, 5.5f);    // Level 40: 5.5x
-            atkMultiplierCurve.AddKey(50, 7.5f);    // Level 50: 7.5x
-        }
+        atkMultiplierCurve = new AnimationCurve(
+            new Keyframe(1f, 1.0f),
+            new Keyframe(5f, 1.25f),
+            new Keyframe(10f, 1.6f),
+            new Keyframe(15f, 2.0f),
+            new Keyframe(20f, 2.45f),
+            new Keyframe(30f, 3.4f),
+            new Keyframe(50f, 5.5f)
+        );
     }
 
     /// <summary>
@@ -101,30 +100,24 @@ public class DifficultyManager : MonoBehaviour
         currentLevel += levelsPerNode;
         RecalculateMultipliers();
         
-        Debug.Log($"📈 Enemy Level increased to {currentLevel}!");
-        Debug.Log($"   HP Multiplier: x{currentHPMultiplier:F2}, ATK Multiplier: x{currentATKMultiplier:F2}");
+        Debug.Log($"📈 Enemy Level increased to {currentLevel}! HP Mult: x{currentHPMultiplier:F2}, ATK Mult: x{currentATKMultiplier:F2}");
     }
 
     void RecalculateMultipliers()
     {
-        // HP Scaling
         if (hpMultiplierCurve != null && hpMultiplierCurve.length > 0)
         {
             float maxTime = hpMultiplierCurve.keys[hpMultiplierCurve.length - 1].time;
-            
-            if (currentLevel <= maxTime)
+            if (currentLevel <= maxTime || hpMultiplierCurve.length < 2)
             {
                 currentHPMultiplier = hpMultiplierCurve.Evaluate(currentLevel);
             }
             else
             {
-                // Extrapolate linearly based on the last two keys
                 Keyframe lastKey = hpMultiplierCurve.keys[hpMultiplierCurve.length - 1];
                 Keyframe secondLastKey = hpMultiplierCurve.keys[hpMultiplierCurve.length - 2];
-                
                 float slope = (lastKey.value - secondLastKey.value) / (lastKey.time - secondLastKey.time);
                 float timeDiff = currentLevel - lastKey.time;
-                
                 currentHPMultiplier = lastKey.value + (slope * timeDiff);
             }
         }
@@ -133,24 +126,19 @@ public class DifficultyManager : MonoBehaviour
             currentHPMultiplier = 1f;
         }
 
-        // ATK Scaling
         if (atkMultiplierCurve != null && atkMultiplierCurve.length > 0)
         {
             float maxTime = atkMultiplierCurve.keys[atkMultiplierCurve.length - 1].time;
-            
-            if (currentLevel <= maxTime)
+            if (currentLevel <= maxTime || atkMultiplierCurve.length < 2)
             {
                 currentATKMultiplier = atkMultiplierCurve.Evaluate(currentLevel);
             }
             else
             {
-                // Extrapolate linearly
                 Keyframe lastKey = atkMultiplierCurve.keys[atkMultiplierCurve.length - 1];
                 Keyframe secondLastKey = atkMultiplierCurve.keys[atkMultiplierCurve.length - 2];
-                
                 float slope = (lastKey.value - secondLastKey.value) / (lastKey.time - secondLastKey.time);
                 float timeDiff = currentLevel - lastKey.time;
-                
                 currentATKMultiplier = lastKey.value + (slope * timeDiff);
             }
         }
@@ -159,74 +147,47 @@ public class DifficultyManager : MonoBehaviour
             currentATKMultiplier = 1f;
         }
 
-        // Apply global difficulty multiplier
         currentHPMultiplier *= globalDifficultyMultiplier;
         currentATKMultiplier *= globalDifficultyMultiplier;
-        
-        // Debug curve state if multiplier is seemingly stuck
-        if (currentLevel > 1 && currentHPMultiplier == 1f)
-        {
-             Debug.LogWarning($"⚠️ HP Multiplier is 1.0 at Level {currentLevel}. Curve might be flat or missing keys? Keys: {hpMultiplierCurve?.length}");
-        }
     }
 
     [ContextMenu("Reset Scaling Curves")]
     public void ResetCurves()
     {
-        hpMultiplierCurve = new AnimationCurve();
-        // Genshin-like HP scaling: exponential growth
-        hpMultiplierCurve.AddKey(new Keyframe(1, 1.0f));      // Level 1: 1x
-        hpMultiplierCurve.AddKey(new Keyframe(10, 2.5f));     // Level 10: 2.5x
-        hpMultiplierCurve.AddKey(new Keyframe(20, 5.0f));     // Level 20: 5x
-        hpMultiplierCurve.AddKey(new Keyframe(30, 8.0f));     // Level 30: 8x
-        hpMultiplierCurve.AddKey(new Keyframe(40, 12.0f));    // Level 40: 12x
-        hpMultiplierCurve.AddKey(new Keyframe(50, 18.0f));    // Level 50: 18x
-        
-        atkMultiplierCurve = new AnimationCurve();
-        // ATK scales slower than HP
-        atkMultiplierCurve.AddKey(new Keyframe(1, 1.0f));     // Level 1: 1x
-        atkMultiplierCurve.AddKey(new Keyframe(10, 1.8f));    // Level 10: 1.8x
-        atkMultiplierCurve.AddKey(new Keyframe(20, 2.8f));    // Level 20: 2.8x
-        atkMultiplierCurve.AddKey(new Keyframe(30, 4.0f));    // Level 30: 4x
-        atkMultiplierCurve.AddKey(new Keyframe(40, 5.5f));    // Level 40: 5.5x
-        atkMultiplierCurve.AddKey(new Keyframe(50, 7.5f));    // Level 50: 7.5x
-        
-        Debug.Log("✅ Scaling Curves have been reset to default values!");
+        InitializeDefaultCurves();
         RecalculateMultipliers();
     }
 
     /// <summary>
-    /// Apply difficulty scaling to enemy (Genshin-like formula)
+    /// Apply difficulty scaling to enemy.
+    /// Respects archetypes whose EnemyData already has tier-adjusted base HP (>= 150 for Elite/Boss).
     /// </summary>
     public void ScaleEnemy(Enemy enemy)
     {
         if (enemy == null || enemy.enemyData == null) return;
 
         EnemyData data = enemy.enemyData;
-
-        // Get base multipliers from level
         float hpMult = currentHPMultiplier;
         float atkMult = currentATKMultiplier;
 
-        // Apply type-specific multipliers (like Genshin's special multipliers)
-        switch (data.enemyType)
+        // Only apply additional tier multiplier if the EnemyData has low base HP (< 120)
+        if (data.maxHealth < 120f)
         {
-            case EnemyType.Elite:
-                hpMult *= eliteHPMultiplier;
-                atkMult *= eliteATKMultiplier;
-                break;
-            case EnemyType.Boss:
-                hpMult *= bossHPMultiplier;
-                atkMult *= bossATKMultiplier;
-                break;
+            switch (data.enemyType)
+            {
+                case EnemyType.Elite:
+                    hpMult *= eliteHPMultiplier;
+                    atkMult *= eliteATKMultiplier;
+                    break;
+                case EnemyType.Boss:
+                    hpMult *= bossHPMultiplier;
+                    atkMult *= bossATKMultiplier;
+                    break;
+            }
         }
 
-        // Apply scaling (Genshin formula: Real Stat = Base Stat × Level Multiplier × Type Multiplier)
-        enemy.health *= hpMult;
-        enemy.projectileDamage *= atkMult;
-        
-        // Attack speed doesn't scale in Genshin, but we can keep it for variety
-        // enemy.fireInterval /= (1f + (currentLevel * 0.01f)); // Optional: 1% faster per level
+        enemy.health = Mathf.Round(enemy.health * hpMult);
+        enemy.projectileDamage = Mathf.Round(enemy.projectileDamage * atkMult * 10f) / 10f;
     }
 
     /// <summary>
@@ -235,56 +196,51 @@ public class DifficultyManager : MonoBehaviour
     public float GetScaledHP(float baseHP, EnemyType type = EnemyType.Normal)
     {
         float mult = currentHPMultiplier;
-        
-        switch (type)
+        if (baseHP < 120f)
         {
-            case EnemyType.Elite:
-                mult *= eliteHPMultiplier;
-                break;
-            case EnemyType.Boss:
-                mult *= bossHPMultiplier;
-                break;
+            switch (type)
+            {
+                case EnemyType.Elite:
+                    mult *= eliteHPMultiplier;
+                    break;
+                case EnemyType.Boss:
+                    mult *= bossHPMultiplier;
+                    break;
+            }
         }
-        
-        return baseHP * mult;
+        return Mathf.Round(baseHP * mult);
     }
 
     public float GetScaledDamage(float baseDamage, EnemyType type = EnemyType.Normal)
     {
         float mult = currentATKMultiplier;
-        
-        switch (type)
+        if (baseDamage < 6f)
         {
-            case EnemyType.Elite:
-                mult *= eliteATKMultiplier;
-                break;
-            case EnemyType.Boss:
-                mult *= bossATKMultiplier;
-                break;
+            switch (type)
+            {
+                case EnemyType.Elite:
+                    mult *= eliteATKMultiplier;
+                    break;
+                case EnemyType.Boss:
+                    mult *= bossATKMultiplier;
+                    break;
+            }
         }
-        
-        return baseDamage * mult;
+        return Mathf.Round(baseDamage * mult * 10f) / 10f;
     }
 
     public float GetScaledAttackInterval(float baseInterval)
     {
-        // Attack speed doesn't scale (Genshin-like)
         return baseInterval;
     }
 
-    /// <summary>
-    /// Reset difficulty (for new runs)
-    /// </summary>
     public void ResetDifficulty()
     {
-        currentLevel = 1;
+        currentLevel = startingLevel;
         RecalculateMultipliers();
-        Debug.Log("🔄 Difficulty reset to Level 1!");
+        Debug.Log($"🔄 Difficulty reset to Level {currentLevel}!");
     }
 
-    /// <summary>
-    /// Get current level for display
-    /// </summary>
     public string GetLevelDisplay()
     {
         return $"Lv.{currentLevel}";

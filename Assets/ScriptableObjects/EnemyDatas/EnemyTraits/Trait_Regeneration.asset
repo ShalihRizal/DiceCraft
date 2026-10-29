@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Trait_Regeneration
   m_EditorClassIdentifier: Assembly-CSharp::RegenerationTrait
   traitName: Alucard's Blessing
-  description: '{TriggerEvent} : Restore {healPercent}% of Max Health'
-  icon: {fileID: 5088316998373936774, guid: 317e6e5761e9e8a4aa7aaf733713b9a4, type: 3}
+  description: 'On Attack: Restores {healPercent}% of Max Health'
+  icon: {fileID: 21300000, guid: 5cf5457211e58394ebae9770e98b8827, type: 3}
   triggerEvent: 8
-  healPercent: 5
+  healPercent: 4

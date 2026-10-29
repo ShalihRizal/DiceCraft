@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RelicData
   relicName: Gambler's Dice
   description: Increases Critical Chance by 5%.
-  icon: {fileID: 21300000, guid: 9feeb46d872f14747a04c6a81da29596, type: 3}
+  icon: {fileID: -6129988501556533320, guid: 9feeb46d872f14747a04c6a81da29596, type: 3}
   rarity: 1
   cost: 120
-  effectType: 0
-  effectValue: 0
+  effectType: 1
+  effectValue: 0.05

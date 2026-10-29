@@ -38,7 +38,7 @@ public class EnemySpawner : MonoBehaviour
     {
         if (isSpawning)
         {
-            Debug.LogWarning("⚠️ Combat already in progress, ignoring duplicate call");
+            Debug.LogWarning("Combat already in progress, ignoring duplicate call");
             return;
         }
 
@@ -65,7 +65,7 @@ public class EnemySpawner : MonoBehaviour
         // If still no encounter, use fallback
         if (currentEncounter == null)
         {
-            Debug.LogWarning("⚠️ No encounter configured, using random enemies");
+            Debug.LogWarning("No encounter configured, using random enemies");
         }
     }
 
@@ -94,13 +94,12 @@ public class EnemySpawner : MonoBehaviour
                 // Boss combat: 1 boss
                 encounter.encounterName = "Boss Combat";
                 encounter.enemies = GenerateRandomEnemies(1, EnemyType.Boss);
+                AudioManager.Play(SFXType.BossAlert, 0f);
                 break;
                 
             default:
                 return null;
         }
-        
-
 
         // Apply global spawn settings
         encounter.spawnAreaMin = new Vector2(-7f, 3f);
@@ -114,24 +113,34 @@ public class EnemySpawner : MonoBehaviour
     List<EnemySpawnEntry> GenerateRandomEnemies(int count, EnemyType type)
     {
         List<EnemySpawnEntry> entries = new List<EnemySpawnEntry>();
-        
-        // Debug pool state
-        int bossCount = 0;
-        foreach(var e in randomEnemyPool) if(e != null && e.enemyType == EnemyType.Boss) bossCount++;
-        
-        // Filter enemy pool by type
+
+        int currentPlane = (MapManager.Instance != null) ? MapManager.Instance.currentPlane : 1;
         List<EnemyData> validEnemies = new List<EnemyData>();
-        foreach (var enemyData in randomEnemyPool)
+
+        if (ContentExpansionManager.Instance != null)
         {
-            if (enemyData != null && enemyData.enemyType == type)
+            var planeRoster = ContentExpansionManager.Instance.GetEnemiesForPlane(currentPlane, type, this);
+            if (planeRoster != null && planeRoster.Count > 0)
             {
-                validEnemies.Add(enemyData);
+                validEnemies.AddRange(planeRoster);
+            }
+        }
+
+        // Fallback to Inspector pool if plane roster was empty
+        if (validEnemies.Count == 0)
+        {
+            foreach (var enemyData in randomEnemyPool)
+            {
+                if (enemyData != null && enemyData.enemyType == type)
+                {
+                    validEnemies.Add(enemyData);
+                }
             }
         }
         
         if (validEnemies.Count == 0)
         {
-            Debug.LogWarning($"⚠️ No {type} enemies in pool! Pool Size: {randomEnemyPool.Count}, Bosses in pool: {bossCount}");
+            Debug.LogWarning($"No {type} enemies available for Plane {currentPlane}!");
             return entries;
         }
         
@@ -152,11 +161,11 @@ public class EnemySpawner : MonoBehaviour
     {
         if (currentEncounter != null)
         {
-            Debug.Log($"🎯 Spawning Encounter: {currentEncounter.encounterName}. Enemies count: {currentEncounter.enemies.Count}");
+            Debug.Log($"Spawning Encounter: {currentEncounter.encounterName}. Enemies count: {currentEncounter.enemies.Count}");
             
             if (currentEncounter.enemies.Count == 0)
             {
-                Debug.LogError("❌ Encounter has 0 enemies! Ending combat immediately.");
+                Debug.LogError("Encounter has 0 enemies! Ending combat immediately.");
             }
             
             int totalEnemies = 0;
@@ -175,23 +184,12 @@ public class EnemySpawner : MonoBehaviour
                 for (int i = 0; i < entry.count; i++)
                 {
                     SpawnEnemy(entry);
-                    
-                    // Small delay between spawns if configured
-                    // Delay removed as per user request
-                    /*
-                    if (currentEncounter.spawnDelay > 0)
-                    {
-                        yield return new WaitForSeconds(currentEncounter.spawnDelay);
-                    }
-                    */
                 }
             }
         }
         else
         {
             // Fallback: Spawn random enemies
-            Debug.Log($"🎲 Spawning {randomEnemyCount} random enemies");
-            
             GameEvents.RaiseWaveStarted(1, randomEnemyCount);
             GameEvents.RaiseWaveProgressChanged(0, randomEnemyCount);
             
@@ -209,7 +207,6 @@ public class EnemySpawner : MonoBehaviour
         yield return new WaitUntil(() => activeEnemies.Count == 0);
 
         // Combat complete
-        Debug.Log("✅ All enemies defeated!");
         isSpawning = false;
         
         if (GameManager.Instance != null)
@@ -222,7 +219,7 @@ public class EnemySpawner : MonoBehaviour
     {
         if (entry.enemyData == null)
         {
-            Debug.LogWarning("⚠️ EnemySpawnEntry has no EnemyData!");
+            Debug.LogWarning("EnemySpawnEntry has no EnemyData!");
             return;
         }
 
@@ -243,7 +240,7 @@ public class EnemySpawner : MonoBehaviour
         
         if (prefabToSpawn == null)
         {
-            Debug.LogError("❌ No enemy prefab available!");
+            Debug.LogError("No enemy prefab available!");
             return;
         }
 
@@ -258,7 +255,7 @@ public class EnemySpawner : MonoBehaviour
         }
         else
         {
-            Debug.LogError("❌ Spawned prefab has no Enemy component!");
+            Debug.LogError("Spawned prefab has no Enemy component!");
             Destroy(enemyGO);
         }
     }
@@ -293,11 +290,6 @@ public class EnemySpawner : MonoBehaviour
                 }
             }
             attempts++;
-        }
-
-        if (!validPos)
-        {
-            Debug.LogWarning("⚠️ Could not find non-overlapping spawn position, spawning anyway.");
         }
 
         return spawnPos;

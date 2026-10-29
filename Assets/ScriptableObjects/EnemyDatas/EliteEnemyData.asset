@@ -12,14 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5132ef74c6c7192429e11668e876ed17, type: 3}
   m_Name: EliteEnemyData
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: Normal Enemy
+  enemyName: Abyssal Vanguard
   enemyType: 1
   prefab: {fileID: 0}
-  icon: {fileID: 297761703447499198, guid: 1f8cab00aad158f4e8dd19434c5ec402, type: 3}
-  maxHealth: 100
-  damage: 2
+  icon: {fileID: 21300000, guid: b7fe2b607bb5e4f429fe7ea471cc1f6c, type: 3}
+  maxHealth: 140
+  damage: 6
   moveSpeed: 2
-  attackInterval: 2
-  traits: []
+  attackInterval: 1.9
+  traits:
+  - {fileID: 11400000, guid: f900000161e9e8a4aa7aaf733713b901, type: 2}
+  - {fileID: 11400000, guid: f900000261e9e8a4aa7aaf733713b902, type: 2}
   lootTable: {fileID: 11400000, guid: cd1ba85304400464388c4c1a2892087f, type: 2}
-  healthBarColor: {r: 1, g: 0, b: 0, a: 1}
+  healthBarColor: {r: 0.98, g: 0.72, b: 0.15, a: 1}

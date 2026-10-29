@@ -31,7 +31,7 @@ public class DisableShopUI : EditorWindow
         }
 
         // Find any other shop-related UI
-        foreach (GameObject go in GameObject.FindObjectsByType<GameObject>(FindObjectsSortMode.None))
+        foreach (GameObject go in GameObject.FindObjectsByType<GameObject>())
         {
             if (go.name.ToLower().Contains("shop") && go.activeInHierarchy)
             {

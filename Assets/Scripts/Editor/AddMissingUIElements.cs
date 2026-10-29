@@ -9,7 +9,7 @@ public class AddMissingUIElements : EditorWindow
     public static void AddMissingElements()
     {
         // Find Canvas
-        Canvas canvas = FindFirstObjectByType<Canvas>();
+        Canvas canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null)
         {
             Debug.LogError("No Canvas found in scene! Please add a Canvas first.");
@@ -37,7 +37,7 @@ public class AddMissingUIElements : EditorWindow
     private static void SetupCurrencyUI(GameObject canvas)
     {
         // Check if CurrencyUI already exists
-        CurrencyUI existingCurrencyUI = FindFirstObjectByType<CurrencyUI>();
+        CurrencyUI existingCurrencyUI = FindAnyObjectByType<CurrencyUI>();
         if (existingCurrencyUI != null)
         {
             Debug.Log("CurrencyUI already exists, skipping...");
@@ -99,7 +99,7 @@ public class AddMissingUIElements : EditorWindow
     private static void SetupCombatUI(GameObject canvas)
     {
         // Check if CombatUI already exists
-        CombatUI existingCombatUI = FindFirstObjectByType<CombatUI>();
+        CombatUI existingCombatUI = FindAnyObjectByType<CombatUI>();
         if (existingCombatUI != null)
         {
             Debug.Log("CombatUI already exists, skipping...");
@@ -139,7 +139,7 @@ public class AddMissingUIElements : EditorWindow
     private static void SetupWaveProgressUI(GameObject canvas)
     {
         // Check if WaveProgressUI already exists
-        WaveProgressUI existingWaveUI = FindFirstObjectByType<WaveProgressUI>();
+        WaveProgressUI existingWaveUI = FindAnyObjectByType<WaveProgressUI>();
         if (existingWaveUI != null)
         {
             Debug.Log("WaveProgressUI already exists, skipping...");
@@ -241,7 +241,7 @@ public class AddMissingUIElements : EditorWindow
     private static void SetupRewardSystem(GameObject canvas)
     {
         // Check if RewardManager already exists
-        RewardManager existingRewardManager = FindFirstObjectByType<RewardManager>();
+        RewardManager existingRewardManager = FindAnyObjectByType<RewardManager>();
         if (existingRewardManager != null)
         {
             Debug.Log("RewardManager already exists, skipping...");

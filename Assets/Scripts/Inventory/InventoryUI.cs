@@ -15,19 +15,25 @@ public class InventoryUI : MonoBehaviour
         InventoryManager manager = InventoryManager.Instance;
         if (manager == null)
         {
-            manager = FindFirstObjectByType<InventoryManager>();
+            manager = FindAnyObjectByType<InventoryManager>();
         }
 
-        if (manager == null) return;
+        if (manager == null || slotsParent == null || slotPrefab == null) return;
 
         // Clear existing slots
         int childCount = slotsParent.childCount;
         for (int i = childCount - 1; i >= 0; i--)
         {
             if (Application.isPlaying)
+            {
                 Destroy(slotsParent.GetChild(i).gameObject);
+            }
+#if UNITY_EDITOR
             else
+            {
                 DestroyImmediate(slotsParent.GetChild(i).gameObject);
+            }
+#endif
         }
         slots.Clear();
 
@@ -36,13 +42,21 @@ public class InventoryUI : MonoBehaviour
         {
             GameObject slotObj = null;
             if (Application.isPlaying)
+            {
                 slotObj = Instantiate(slotPrefab, slotsParent);
+            }
+#if UNITY_EDITOR
             else
+            {
                 slotObj = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(slotPrefab, slotsParent);
+            }
+#endif
                 
             if (slotObj == null) continue;
 
             InventorySlot slot = slotObj.GetComponent<InventorySlot>();
+            if (slot == null) continue;
+
             slot.slotIndex = i;
             slots.Add(slot);
 

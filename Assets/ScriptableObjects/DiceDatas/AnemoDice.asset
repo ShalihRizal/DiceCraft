@@ -23,29 +23,16 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 86a1587564314754cb989f52f43d33fc, type: 3}
   - {fileID: 21300000, guid: 8b4c37e2f0787374e94a82fadb960f11, type: 3}
   prefab: {fileID: 4223228544291816483, guid: 728903fb0cdc97d45a43400c42dd604b, type: 3}
-  rarity: 0
+  rarity: 1
   sides: 6
-  damagePerLevel:
-  - 0
-  - 0
-  - 0
-  - 0
-  - 0
-  - 0
-  - 0
-  fireIntervalPerLevel:
-  - 0
-  - 0
-  - 0
-  - 0
-  - 0
-  - 0
-  - 0
+  baseDamage: 0
+  baseFireInterval: 2
+  projectileSpeed: 10
   cost: 100
   luck: 0
   diceCritChance: 0
   passive: {fileID: 11400000, guid: 2e268dc94914ece49936e2f619bfb4e1, type: 2}
-  maxUpgradeLevel: 3
+  maxUpgradeLevel: 6
   canAttack: 0
   vfxIdle: {fileID: 0}
   vfxSpawn: {fileID: 0}
@@ -56,3 +43,5 @@ MonoBehaviour:
   vfxDrop: {fileID: 0}
   vfxMerge: {fileID: 0}
   vfxPassive: {fileID: 0}
+  tags: 16
+  tierScaling: []

@@ -27,7 +27,7 @@ public class MapSystemSetupTool : EditorWindow
 
     private void ApplyDefaultWeights()
     {
-        MapManager mapManager = FindFirstObjectByType<MapManager>();
+        MapManager mapManager = FindAnyObjectByType<MapManager>();
         if (mapManager != null && mapManager.mapConfig != null)
         {
             var config = mapManager.mapConfig;
@@ -52,7 +52,7 @@ public class MapSystemSetupTool : EditorWindow
     private void SetupMapSystem()
     {
         // 1. Setup MapManager
-        MapManager mapManager = FindFirstObjectByType<MapManager>();
+        MapManager mapManager = FindAnyObjectByType<MapManager>();
         if (mapManager == null)
         {
             GameObject managerObj = new GameObject("MapManager");
@@ -93,7 +93,7 @@ public class MapSystemSetupTool : EditorWindow
         }
 
         // 2. Setup MapUI
-        MapUI mapUI = FindFirstObjectByType<MapUI>();
+        MapUI mapUI = FindAnyObjectByType<MapUI>();
         if (mapUI == null)
         {
             GameObject canvasObj = GameObject.Find("Canvas");

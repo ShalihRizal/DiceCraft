@@ -67,7 +67,7 @@ MonoBehaviour:
       m_Calls: []
   m_Sprite: {fileID: 0}
   m_Type: 0
-  m_PreserveAspect: 0
+  m_PreserveAspect: 1
   m_FillCenter: 1
   m_FillMethod: 4
   m_FillAmount: 1
@@ -143,7 +143,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: eafbb23f81e528a4a985ccc0c3d0c9f8, type: 3}
+  m_Sprite: {fileID: -9098199660261902916, guid: eafbb23f81e528a4a985ccc0c3d0c9f8, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -209,7 +209,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 538eaf9a0c804a44eb2bd0672908dcaf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MapNodeUI
-  hexImage: {fileID: 0}
+  hexImage: {fileID: 4273136083333550386}
   typeIcon: {fileID: 2485468808232218928}
   lockedColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
   availableColor: {r: 1, g: 1, b: 1, a: 1}

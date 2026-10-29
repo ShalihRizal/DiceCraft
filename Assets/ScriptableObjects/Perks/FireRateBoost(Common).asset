@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StatBoostPerk
   perkName: Fire Rate Boost (Common)
   description: Increases fire rate by 10%
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 1a97fb0959326ef469b7bc49f3590297, type: 3}
   rarity: 0
   damageMultiplier: 0
   fireRateMultiplier: 0.1

@@ -27,14 +27,17 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     public void SetDice(RuntimeDiceData dice)
     {
         currentDice = dice;
-        if (dice.baseData.upgradeSprites.Length > dice.upgradeLevel)
-            icon.sprite = dice.baseData.upgradeSprites[dice.upgradeLevel];
-        else if (dice.baseData.upgradeSprites.Length > 0)
-            icon.sprite = dice.baseData.upgradeSprites[0]; // Fallback
+        if (dice != null && dice.baseData != null)
+        {
+            icon.sprite = DiceVFXManager.GetDiceSprite(dice.baseData, dice.upgradeLevel);
+            icon.preserveAspect = true;
+        }
         else
+        {
             icon.sprite = null;
+        }
         
-        icon.enabled = true;
+        icon.enabled = icon.sprite != null;
         icon.raycastTarget = true; // ✅ Ensure raycast target for tooltips
     }
 
@@ -50,7 +53,7 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         if (currentDice != null && dragIcon == null) // Don't show tooltip if dragging
         {
             if (TooltipManager.Instance != null)
-                TooltipManager.Instance.ShowTooltip(currentDice.baseData, transform.position);
+                TooltipManager.Instance.ShowTooltip(currentDice, transform.position);
         }
     }
 
@@ -73,27 +76,35 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         if (droppedObj == null) return;
 
         // Case 1: Dropped from another Inventory Slot
-        InventorySlot sourceSlot = droppedObj.GetComponent<InventorySlot>();
+        InventorySlot sourceSlot = droppedObj.GetComponentInParent<InventorySlot>();
         if (sourceSlot != null && sourceSlot != this)
         {
             // Merge Logic
-            if (currentDice != null && sourceSlot.currentDice != null)
+            if (currentDice != null && sourceSlot.currentDice != null && currentDice.baseData != null)
             {
                 if (currentDice.baseData == sourceSlot.currentDice.baseData && 
-                    currentDice.upgradeLevel == sourceSlot.currentDice.upgradeLevel)
+                    currentDice.upgradeLevel == sourceSlot.currentDice.upgradeLevel &&
+                    currentDice.upgradeLevel < currentDice.baseData.maxUpgradeLevel)
                 {
                     // Upgrade THIS slot
                     currentDice.upgradeLevel++;
                     SetDice(currentDice); // Refresh UI
                     
-                    // 🪞 Increment Duplicator counter for inventory-to-inventory merge
-                    if (RelicManager.Instance != null)
+                    // 🪞 Process Duplicator counter and spawning for inventory-to-inventory merge
+                    if (GameManager.Instance != null)
+                    {
+                        GameManager.Instance.ProcessDuplicatorOnMerge(currentDice.baseData, currentDice.upgradeLevel);
+                    }
+                    else if (RelicManager.Instance != null)
                     {
                         RelicManager.Instance.IncrementDuplicatorCounter();
                     }
                     
                     // Remove source
-                    InventoryManager.Instance.RemoveDiceAt(sourceSlot.slotIndex);
+                    if (InventoryManager.Instance != null)
+                    {
+                        InventoryManager.Instance.RemoveDiceAt(sourceSlot.slotIndex);
+                    }
 
                     return;
                 }
@@ -103,24 +114,30 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
 
         // Case 2: Dropped from Board (DiceDrag)
         DiceDrag diceDrag = droppedObj.GetComponent<DiceDrag>();
-        if (diceDrag != null && diceDrag.diceScript != null)
+        if (diceDrag != null && diceDrag.diceScript != null && diceDrag.diceScript.runtimeStats != null)
         {
             // Check if we can merge with current dice in this slot
-            if (currentDice != null && diceDrag.diceScript.diceData == currentDice.baseData && 
-                diceDrag.diceScript.runtimeStats.upgradeLevel == currentDice.upgradeLevel)
+            if (currentDice != null && currentDice.baseData != null &&
+                diceDrag.diceScript.diceData == currentDice.baseData && 
+                diceDrag.diceScript.runtimeStats.upgradeLevel == currentDice.upgradeLevel &&
+                currentDice.upgradeLevel < currentDice.baseData.maxUpgradeLevel)
             {
                 // Merge: Upgrade this inventory slot
                 currentDice.upgradeLevel++;
                 SetDice(currentDice); // Refresh UI
                 
-                // 🪞 Increment Duplicator counter for board-to-inventory merge
-                if (RelicManager.Instance != null)
+                // 🪞 Process Duplicator counter and spawning for board-to-inventory merge
+                if (GameManager.Instance != null)
+                {
+                    GameManager.Instance.ProcessDuplicatorOnMerge(currentDice.baseData, currentDice.upgradeLevel);
+                }
+                else if (RelicManager.Instance != null)
                 {
                     RelicManager.Instance.IncrementDuplicatorCounter();
                 }
                 
                 // Remove dice from board
-                DiceSpawner spawner = FindFirstObjectByType<DiceSpawner>();
+                DiceSpawner spawner = FindAnyObjectByType<DiceSpawner>();
                 if (spawner != null && diceDrag.parentCell != null)
                 {
                     spawner.ReleaseCell(diceDrag.parentCell);
@@ -136,8 +153,6 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
                 Debug.Log("✅ Merged board dice into inventory!");
                 return;
             }
-            
-            // If no merge, just move to inventory (existing logic would handle this in DiceDrag)
         }
     }
 
@@ -148,6 +163,9 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
 
         if (TooltipManager.Instance != null)
             TooltipManager.Instance.HideTooltip();
+
+        if (canvas == null) canvas = GetComponentInParent<Canvas>();
+        if (canvas == null) return;
 
         // Create drag icon
         dragIcon = new GameObject("DragIcon");
@@ -161,16 +179,9 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         RectTransform rect = dragIcon.GetComponent<RectTransform>();
         rect.sizeDelta = new Vector2(100, 100); // Fixed size for now
 
-        if (canvas != null)
-        {
-            Vector2 localPoint;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas.transform as RectTransform, Input.mousePosition, canvas.worldCamera, out localPoint);
-            dragIcon.transform.localPosition = localPoint;
-        }
-        else
-        {
-            dragIcon.transform.position = icon.transform.position;
-        }
+        Vector2 localPoint;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas.transform as RectTransform, Input.mousePosition, canvas.worldCamera, out localPoint);
+        dragIcon.transform.localPosition = localPoint;
     }
 
     public void OnDrag(PointerEventData eventData)
@@ -181,6 +192,59 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
             RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas.transform as RectTransform, Input.mousePosition, canvas.worldCamera, out localPoint);
             dragIcon.transform.localPosition = localPoint;
         }
+
+        if (currentDice == null || currentDice.baseData == null || TooltipManager.Instance == null) return;
+
+        // 1. Check if hovering another InventorySlot with matching dice
+        foreach (var go in eventData.hovered)
+        {
+            if (go == null) continue;
+            InventorySlot otherSlot = go.GetComponentInParent<InventorySlot>();
+            if (otherSlot != null && otherSlot != this && otherSlot.currentDice != null)
+            {
+                if (otherSlot.currentDice.baseData == currentDice.baseData &&
+                    otherSlot.currentDice.upgradeLevel == currentDice.upgradeLevel &&
+                    otherSlot.currentDice.upgradeLevel < currentDice.baseData.maxUpgradeLevel)
+                {
+                    TooltipManager.Instance.ShowUpgradePreview(
+                        otherSlot.currentDice.baseData,
+                        otherSlot.currentDice.upgradeLevel,
+                        otherSlot.currentDice,
+                        null,
+                        otherSlot.transform.position
+                    );
+                    return;
+                }
+            }
+        }
+
+        // 2. Check if hovering a matching Dice on the board
+        if (Camera.main != null)
+        {
+            Vector3 worldPos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+            worldPos.z = 0f;
+            Collider2D hit = Physics2D.OverlapPoint(worldPos);
+            if (hit != null && hit.CompareTag("Dice"))
+            {
+                Dice boardDice = hit.GetComponent<Dice>();
+                if (boardDice != null && boardDice.diceData == currentDice.baseData &&
+                    boardDice.runtimeStats != null &&
+                    boardDice.runtimeStats.upgradeLevel == currentDice.upgradeLevel &&
+                    boardDice.runtimeStats.upgradeLevel < currentDice.baseData.maxUpgradeLevel)
+                {
+                    TooltipManager.Instance.ShowUpgradePreview(
+                        boardDice.diceData,
+                        boardDice.runtimeStats.upgradeLevel,
+                        boardDice.runtimeStats,
+                        boardDice,
+                        boardDice.transform.position
+                    );
+                    return;
+                }
+            }
+        }
+
+        TooltipManager.Instance.HideTooltip();
     }
 
     public void OnEndDrag(PointerEventData eventData)
@@ -191,18 +255,19 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
             dragIcon = null;
         }
 
+        if (TooltipManager.Instance != null)
+            TooltipManager.Instance.HideTooltip();
+
         if (currentDice == null) return;
 
         // 🛑 Restrict placement during combat or reward phase
         if (GameManager.Instance != null && (GameManager.Instance.IsCombatActive || GameManager.Instance.IsRewardPhaseActive))
         {
-
-            // Optional: Show floating text or shake effect
             return;
         }
 
         // 🗑️ Check if dropped on Trash Zone
-        if (eventData.hovered.Exists(g => g.GetComponent<TrashUI>() != null))
+        if (eventData.hovered.Exists(g => g != null && g.GetComponentInParent<TrashUI>() != null))
         {
             // Sell the dice for its actual cost
             if (PlayerCurrency.Instance != null && currentDice != null && currentDice.baseData != null)
@@ -212,138 +277,99 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
                 Debug.Log($"💰 Sold {currentDice.baseData.diceName} for {sellValue} gold!");
             }
             
-            InventoryManager.Instance.RemoveDiceAt(slotIndex);
+            if (InventoryManager.Instance != null)
+                InventoryManager.Instance.RemoveDiceAt(slotIndex);
             return;
         }
 
-        // Check if dropped on world
-        if (!eventData.hovered.Exists(g => g.GetComponent<InventorySlot>() != null)) // If not hovering over another slot
+        // Check if dropped on world (not hovering over another InventorySlot)
+        if (!eventData.hovered.Exists(g => g != null && g.GetComponentInParent<InventorySlot>() != null))
         {
+            if (Camera.main == null) return;
             Vector3 worldPos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
             worldPos.z = 0;
 
-            DiceSpawner spawner = FindFirstObjectByType<DiceSpawner>();
+            DiceSpawner spawner = FindAnyObjectByType<DiceSpawner>();
             if (spawner != null)
             {
-                Transform nearestCell = spawner.GetNearestFreeCell(worldPos);
-                
+                Transform targetCell = null;
+
                 // Use Physics2D to find the cell or dice at the drop position
                 Collider2D hit = Physics2D.OverlapPoint(worldPos);
                 if (hit != null)
                 {
-                    Transform targetCell = null;
                     if (hit.CompareTag("Dice"))
                     {
-                        targetCell = hit.transform.parent;
+                        DiceDrag dd = hit.GetComponent<DiceDrag>();
+                        targetCell = dd != null && dd.parentCell != null ? dd.parentCell : hit.transform.parent;
                     }
-                    else 
+                    else
                     {
-                        // Use DiceSpawner's GetNearestCell method
                         targetCell = spawner.GetNearestCell(worldPos, 1.0f);
-                    }
-                    
-                    if (targetCell == null)
-                    {
-                        // Fallback: use GetNearestCell
-                        targetCell = spawner.GetNearestCell(worldPos, 1.0f);
-                    }
-
-                    if (targetCell != null)
-                    {
-                        if (!spawner.IsCellOccupied(targetCell))
-                        {
-                            // Spawn Dice (Existing Logic)
-                            // We need to spawn with SPECIFIC RuntimeDiceData
-                            // DiceSpawner.SpawnDiceAt takes DiceData and creates new RuntimeDiceData.
-                            // We need a method to spawn with existing RuntimeDiceData.
-                            // Or we spawn and then overwrite stats.
-                            
-                            Dice newDice = spawner.SpawnDiceAt(currentDice.baseData, targetCell);
-                            if (newDice != null)
-                            {
-                                newDice.runtimeStats = currentDice; // Transfer stats (level, etc.)
-                                // Update sprite
-                                if (newDice.diceData.upgradeSprites.Length > newDice.runtimeStats.upgradeLevel)
-                                    newDice.GetComponent<SpriteRenderer>().sprite = newDice.diceData.upgradeSprites[newDice.runtimeStats.upgradeLevel];
-                            }
-                            
-                            InventoryManager.Instance.RemoveDiceAt(slotIndex);
-                        }
-                        else
-                        {
-                            // 🧬 Merge Logic
-                            Dice diceOnBoard = targetCell.GetComponentInChildren<Dice>();
-                            if (diceOnBoard != null)
-                            {
-                                // Check if mergeable: Same Data AND Same Level
-                                if (diceOnBoard.diceData == currentDice.baseData && diceOnBoard.runtimeStats.upgradeLevel == currentDice.upgradeLevel)
-                                {
-                                    // Perform Merge
-                                    diceOnBoard.runtimeStats.upgradeLevel++;
-                                    
-                                    // Update Sprite
-                                    if (diceOnBoard.diceData.upgradeSprites.Length > diceOnBoard.runtimeStats.upgradeLevel)
-                                    {
-                                        diceOnBoard.GetComponent<SpriteRenderer>().sprite = diceOnBoard.diceData.upgradeSprites[diceOnBoard.runtimeStats.upgradeLevel];
-                                    }
-
-                                    // VFX & Events
-                                    diceOnBoard.PlayVFX(VFXType.Merge);
-                                    GameEvents.RaiseDiceMerged(null, diceOnBoard); // Owner is null (from inventory)
-                                    
-                                    // 🪞 Increment Duplicator counter
-                                    if (RelicManager.Instance != null)
-                                    {
-                                        RelicManager.Instance.IncrementDuplicatorCounter();
-                                    }
-
-                                    // Remove from Inventory
-                                    InventoryManager.Instance.RemoveDiceAt(slotIndex);
-
-                                }
-                            }
-                        }
                     }
                 }
-                else
-                {
-                    // Fallback to distance check if Physics fail (e.g. no colliders on cells)
-                    Transform bestCell = spawner.GetNearestCell(worldPos, 1.0f);
 
-                    if (bestCell != null)
+                if (targetCell == null)
+                {
+                    targetCell = spawner.GetNearestCell(worldPos, 1.0f);
+                }
+
+                if (targetCell != null)
+                {
+                    if (!spawner.IsCellOccupied(targetCell))
                     {
-                         if (!spawner.IsCellOccupied(bestCell))
+                        Dice newDice = spawner.SpawnDiceAt(currentDice.baseData, targetCell);
+                        if (newDice != null)
                         {
-                            Dice newDice = spawner.SpawnDiceAt(currentDice.baseData, bestCell);
-                            if (newDice != null)
+                            newDice.runtimeStats = currentDice; // Transfer stats (level, etc.)
+                            newDice.UpdateVisuals();
+
+                            // Notify neighbors so adjacency buffs (like Anemo) apply to the transferred runtimeStats
+                            foreach (var neighbor in newDice.GetNeighbors())
                             {
-                                newDice.runtimeStats = currentDice;
-                                if (newDice.diceData.upgradeSprites.Length > newDice.runtimeStats.upgradeLevel)
-                                    newDice.GetComponent<SpriteRenderer>().sprite = newDice.diceData.upgradeSprites[newDice.runtimeStats.upgradeLevel];
+                                neighbor.diceData?.passive?.OnNeighborSpawn(neighbor, newDice);
+                                newDice.diceData?.passive?.OnNeighborSpawn(newDice, neighbor);
                             }
-                            InventoryManager.Instance.RemoveDiceAt(slotIndex);
                         }
-                        else
+                        
+                        if (InventoryManager.Instance != null)
+                            InventoryManager.Instance.RemoveDiceAt(slotIndex);
+                    }
+                    else
+                    {
+                        // 🧬 Merge Logic (Inventory onto Board)
+                        Dice diceOnBoard = targetCell.GetComponentInChildren<Dice>();
+                        if (diceOnBoard == null && hit != null && hit.CompareTag("Dice"))
                         {
-                            // Duplicate Merge Logic (Refactor if possible, but inline is fine for now)
-                            Dice diceOnBoard = bestCell.GetComponentInChildren<Dice>();
-                            if (diceOnBoard != null && diceOnBoard.diceData == currentDice.baseData && diceOnBoard.runtimeStats.upgradeLevel == currentDice.upgradeLevel)
+                            diceOnBoard = hit.GetComponent<Dice>();
+                        }
+
+                        if (diceOnBoard != null && diceOnBoard.diceData != null && diceOnBoard.runtimeStats != null)
+                        {
+                            // Check if mergeable: Same Data, Same Level, and below Max Level
+                            if (diceOnBoard.diceData == currentDice.baseData &&
+                                diceOnBoard.runtimeStats.upgradeLevel == currentDice.upgradeLevel &&
+                                diceOnBoard.runtimeStats.upgradeLevel < diceOnBoard.diceData.maxUpgradeLevel)
                             {
+                                // Perform Merge
                                 diceOnBoard.runtimeStats.upgradeLevel++;
-                                if (diceOnBoard.diceData.upgradeSprites.Length > diceOnBoard.runtimeStats.upgradeLevel)
-                                    diceOnBoard.GetComponent<SpriteRenderer>().sprite = diceOnBoard.diceData.upgradeSprites[diceOnBoard.runtimeStats.upgradeLevel];
-                                
-                                diceOnBoard.PlayVFX(VFXType.Merge);
-                                GameEvents.RaiseDiceMerged(null, diceOnBoard);
-                                
-                                // 🪞 Increment Duplicator counter
-                                if (RelicManager.Instance != null)
+                                diceOnBoard.UpdateVisuals();
+                                diceOnBoard.PlayUpgradeCelebration();
+
+                                // Re-apply any neighbor buffs (e.g. Anemo) to the newly scaled level stats
+                                foreach (var neighbor in diceOnBoard.GetNeighbors())
                                 {
-                                    RelicManager.Instance.IncrementDuplicatorCounter();
+                                    neighbor.diceData?.passive?.OnNeighborSpawn(neighbor, diceOnBoard);
                                 }
-                                
-                                InventoryManager.Instance.RemoveDiceAt(slotIndex);
-                                Debug.Log("✅ Merged from Inventory (Distance Check)!");
+
+                                // RaiseDiceMerged handles VFX, passive triggers, and Duplicator counter + spawning
+                                GameEvents.RaiseDiceMerged(null, diceOnBoard);
+
+                                // Remove from Inventory
+                                if (InventoryManager.Instance != null)
+                                    InventoryManager.Instance.RemoveDiceAt(slotIndex);
+
+                                Debug.Log("✅ Merged from Inventory onto Board!");
                             }
                         }
                     }

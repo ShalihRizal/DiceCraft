@@ -41,6 +41,9 @@ public class Dice : MonoBehaviour
     private SpriteRenderer spriteRenderer;
     private Vector3 originalScale;
     private Tween highlightTween;
+    private Tween rollRotateTween;
+    private Tween rollScaleTween;
+    private TMPro.TextMeshPro levelBadgeText;
 
     void Awake()
     {
@@ -72,15 +75,7 @@ public class Dice : MonoBehaviour
         if (diceData != null) PlayVFX(VFXType.Spawn);
         StartCoroutine(IdleVFXLoop());
 
-        // Apply default sprite
-        if (diceData != null && diceData.upgradeSprites != null && diceData.upgradeSprites.Length > 0 && spriteRenderer != null)
-        {
-            int level = runtimeStats != null ? runtimeStats.upgradeLevel : 0;
-            if (level < diceData.upgradeSprites.Length)
-                spriteRenderer.sprite = diceData.upgradeSprites[level];
-            else
-                spriteRenderer.sprite = diceData.upgradeSprites[0];
-        }
+        UpdateVisuals();
 
         // Notify neighbors of spawn
         foreach (var neighbor in GetNeighbors())
@@ -90,19 +85,35 @@ public class Dice : MonoBehaviour
     }
 
     /// <summary>
-    /// Update visual sprite based on current upgrade level
+    /// Update visual sprite based on current upgrade level (pips represent the level, no Lv.x text).
     /// </summary>
     public void UpdateVisuals()
     {
         if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
         
-        if (diceData != null && diceData.upgradeSprites != null && diceData.upgradeSprites.Length > 0 && spriteRenderer != null)
+        int level = runtimeStats != null ? runtimeStats.upgradeLevel : 0;
+        if (diceData != null && spriteRenderer != null)
         {
-            int level = runtimeStats != null ? runtimeStats.upgradeLevel : 0;
-            if (level < diceData.upgradeSprites.Length)
-                spriteRenderer.sprite = diceData.upgradeSprites[level];
-            else
-                spriteRenderer.sprite = diceData.upgradeSprites[0];
+            Sprite resolved = DiceVFXManager.GetDiceSprite(diceData, level);
+            if (resolved != null)
+            {
+                spriteRenderer.sprite = resolved;
+            }
+        }
+
+        // Remove any legacy LevelBadge child ("Lv.x" text)
+        if (levelBadgeText != null)
+        {
+            Destroy(levelBadgeText.gameObject);
+            levelBadgeText = null;
+        }
+        else
+        {
+            Transform existing = transform.Find("LevelBadge");
+            if (existing != null)
+            {
+                Destroy(existing.gameObject);
+            }
         }
     }
 
@@ -169,27 +180,33 @@ public class Dice : MonoBehaviour
 
     void OnDestroy()
     {
+        if (highlightTween != null)
+            highlightTween.Kill();
+        if (rollRotateTween != null)
+            rollRotateTween.Kill();
+        if (rollScaleTween != null)
+            rollScaleTween.Kill();
+
         if (isRemoved) return; // Already handled manually
 
-        // Notify neighbors of removal (fallback to current position)
+        // Avoid spawning VFX or physics queries during scene teardown / quit
+        if (!Application.isPlaying || !gameObject.scene.isLoaded) return;
+
         foreach (var neighbor in GetNeighbors())
         {
             neighbor.diceData?.passive?.OnNeighborRemoved(neighbor, this);
         }
 
         diceData?.passive?.OnDiceRemoved(this);
-        if (diceData != null) PlayVFX(VFXType.Destroy);
     }
 
     public void StartFiring()
     {
-        if (runtimeStats == null || fireRoutine != null) return;
+        if (runtimeStats == null || diceData == null || fireRoutine != null) return;
         if (!diceData.canAttack) return;
 
         fireRoutine = StartCoroutine(FireLoop());
     }
-
-    // ...
 
     IEnumerator FireLoop()
     {
@@ -198,22 +215,71 @@ public class Dice : MonoBehaviour
             // 🛑 Wait if no enemies are present
             if (EnemySpawner.activeEnemies.Count == 0)
             {
-                // Debug.Log($"zzz {name} waiting for enemies..."); // Too spammy
                 yield return null;
                 continue;
             }
 
             float fireRate = runtimeStats.fireInterval;
-            if (GameManager.Instance != null)
-            {
-                fireRate /= (1f + GameManager.Instance.globalFireRateMultiplier); // Higher multiplier = lower interval = faster fire
-            }
-            yield return new WaitForSeconds(Mathf.Max(0.001f, fireRate));
-            
-            // Double check before firing
+            float rateBonus = (GameManager.Instance != null ? GameManager.Instance.globalFireRateMultiplier : 0f)
+                + (RelicManager.Instance != null ? RelicManager.Instance.GetFireRateBonus() : 0f);
+            fireRate /= Mathf.Max(0.2f, 1f + rateBonus);
+            fireRate = Mathf.Max(0.05f, fireRate);
+
+            float rollDuration = Mathf.Clamp(fireRate * 0.28f, 0.08f, 0.32f);
+            float waitBeforeRoll = Mathf.Max(0.01f, fireRate - rollDuration);
+            yield return new WaitForSeconds(waitBeforeRoll);
+
+            // Double check before rolling & firing
             if (EnemySpawner.activeEnemies.Count > 0)
-                FireProjectile();
+            {
+                AudioManager.Play(SFXType.DiceRoll, 0.08f);
+                int rolledValue = Random.Range(1, Mathf.Max(2, runtimeStats.diceSides + 1));
+                yield return StartCoroutine(PlayRollAnimationAndFire(rolledValue, rollDuration, fireRate));
+            }
         }
+    }
+
+    private IEnumerator PlayRollAnimationAndFire(int rolledValue, float rollDuration, float fireRate)
+    {
+        if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
+
+        if (rollRotateTween != null) rollRotateTween.Kill();
+        if (rollScaleTween != null) rollScaleTween.Kill();
+
+        transform.localRotation = Quaternion.identity;
+        transform.localScale = originalScale;
+
+        // Keep the dice's own upgrade-level sprite steady (no flickering between other level sprites)
+        UpdateVisuals();
+
+        rollRotateTween = transform.DOLocalRotate(new Vector3(0f, 0f, 360f), rollDuration, RotateMode.FastBeyond360)
+            .SetEase(Ease.OutCubic)
+            .SetLink(gameObject);
+        rollScaleTween = transform.DOPunchScale(originalScale * 0.22f, rollDuration, 6, 0.5f)
+            .SetLink(gameObject);
+
+        if (DiceVFXManager.Instance != null)
+        {
+            DiceVFXManager.Instance.PlayRollStartVFX(this, rollDuration);
+        }
+
+        yield return new WaitForSeconds(rollDuration);
+
+        transform.localRotation = Quaternion.identity;
+        transform.localScale = originalScale;
+
+        if (DiceVFXManager.Instance != null)
+        {
+            DiceVFXManager.Instance.PlayRollLandVFX(this, rolledValue);
+        }
+
+        if (EnemySpawner.activeEnemies.Count > 0)
+        {
+            FireProjectile(rolledValue);
+        }
+
+        float holdTime = Mathf.Clamp(fireRate * 0.2f, 0.05f, 0.22f);
+        yield return new WaitForSeconds(holdTime);
     }
 
     public void PlayVFX(VFXType type)
@@ -235,10 +301,9 @@ public class Dice : MonoBehaviour
 
         if (prefab != null)
         {
-            // Debug.Log($"✨ Spawning VFX: {prefab.name} for {type}");
             GameObject vfxObj = Instantiate(prefab, transform.position, Quaternion.identity);
 
-            // User Request: Make these play only once, except Idle
+            // Make these play only once, except Idle
             if (type != VFXType.Idle)
             {
                 ParticleSystem ps = vfxObj.GetComponent<ParticleSystem>();
@@ -255,6 +320,28 @@ public class Dice : MonoBehaviour
                 }
             }
         }
+
+        // Always trigger procedural/sprite VFX from DiceVFXManager for consistent visual feedback
+        if (Application.isPlaying && DiceVFXManager.Instance != null)
+        {
+            if (type == VFXType.Spawn || type == VFXType.Drop || type == VFXType.Bought)
+            {
+                DiceVFXManager.Instance.PlayDropVFX(transform.position, diceData);
+            }
+            else if (type == VFXType.Merge)
+            {
+                int lvl = runtimeStats != null ? runtimeStats.upgradeLevel : 0;
+                DiceVFXManager.Instance.PlayUpgradeVFX(transform.position, diceData, lvl);
+            }
+        }
+    }
+
+    public void PlayUpgradeCelebration()
+    {
+        if (originalScale == Vector3.zero) originalScale = transform.localScale;
+        transform.DOKill();
+        transform.localScale = originalScale;
+        transform.DOPunchScale(originalScale * 0.32f, 0.38f, 8, 0.6f).SetLink(gameObject);
     }
 
     private IEnumerator IdleVFXLoop()
@@ -395,8 +482,8 @@ public class Dice : MonoBehaviour
 
     private void OnMouseExit()
     {
-        // Clear all highlights (inefficient but safe)
-        var allDice = FindObjectsByType<Dice>(FindObjectsSortMode.None);
+        // Clear all highlights
+        var allDice = FindObjectsByType<Dice>();
         foreach (var d in allDice)
         {
             d.ShowHighlight(false);
@@ -424,7 +511,8 @@ public class Dice : MonoBehaviour
                 {
                     highlightTween = transform.DOScale(originalScale * 1.1f, 0.6f)
                         .SetLoops(-1, LoopType.Yoyo)
-                        .SetEase(Ease.InOutSine);
+                        .SetEase(Ease.InOutSine)
+                        .SetLink(gameObject);
                 }
             }
             else
@@ -453,15 +541,18 @@ public class Dice : MonoBehaviour
             StopCoroutine(fireRoutine);
             fireRoutine = null;
         }
+        if (rollRotateTween != null) rollRotateTween.Kill();
+        if (rollScaleTween != null) rollScaleTween.Kill();
+        transform.localRotation = Quaternion.identity;
+        if (originalScale != Vector3.zero) transform.localScale = originalScale;
+        UpdateVisuals();
     }
 
-
-
-    void FireProjectile()
+    void FireProjectile(int preRolledValue = -1)
     {
         if (runtimeStats == null) return;
 
-        int rolledValue = Random.Range(1, runtimeStats.diceSides + 1);
+        int rolledValue = preRolledValue > 0 ? preRolledValue : Random.Range(1, runtimeStats.diceSides + 1);
         float amount = runtimeStats.baseDamage * rolledValue;
 
         // Apply Global Damage Multiplier
@@ -476,7 +567,9 @@ public class Dice : MonoBehaviour
             amount *= RelicManager.Instance.GetDamageMultiplier();
         }
 
-        bool isCrit = Random.value < (runtimeStats.critChance + (GameManager.Instance != null ? GameManager.Instance.globalCritChance : 0f));
+        float bonusCrit = (GameManager.Instance != null ? GameManager.Instance.globalCritChance : 0f)
+            + (RelicManager.Instance != null ? RelicManager.Instance.GetBonusCritChance() : 0f);
+        bool isCrit = Random.value < (runtimeStats.critChance + bonusCrit);
         if (isCrit) amount *= 2f;
 
         int multicastCount = 1;
@@ -503,7 +596,8 @@ public class Dice : MonoBehaviour
             {
                 foreach (var gp in GameManager.Instance.globalPassives)
                 {
-                    gp.OnDiceFire(this, ref finalDamage, ref skipProjectile);
+                    if (gp != null)
+                        gp.OnDiceFire(this, ref finalDamage, ref skipProjectile);
                 }
             }
 
@@ -511,43 +605,50 @@ public class Dice : MonoBehaviour
 
             if (projectilePrefab == null) return;
 
-            Vector3 spawnPos = transform.position;
+            Vector3 spawnOffset = multicastCount > 1
+                ? new Vector3((i - (multicastCount - 1) * 0.5f) * 0.22f, 0f, 0f)
+                : Vector3.zero;
+            Vector3 spawnPos = transform.position + spawnOffset;
             GameObject projObj = Instantiate(projectilePrefab, spawnPos, Quaternion.identity);
 
             Projectile proj = projObj.GetComponent<Projectile>();
-            if (proj != null)
+            if (proj == null)
             {
-                proj.owner = ProjectileOwner.Player;
-                proj.damage = finalDamage;
-                proj.isHoming = true; // Dice projectiles are homing
-                proj.target = EnemySpawner.GetRandomEnemy(); // Get target
-                proj.speed = runtimeStats.projectileSpeed; // Set speed
-                proj.validToDamage = true;
-            }
-            else
-            {
-                // Fallback for old Bullet prefabs if they haven't been updated yet?
-                // Or maybe we should add Projectile component if missing?
-                // But Bullet.cs is being deleted.
-                // Let's assume user will update prefabs or we add it dynamically.
-                // For now, let's try to add it if missing, just in case.
                 proj = projObj.AddComponent<Projectile>();
-                proj.owner = ProjectileOwner.Player;
-                proj.damage = finalDamage;
-                proj.isHoming = true;
-                proj.target = EnemySpawner.GetRandomEnemy();
-                proj.speed = runtimeStats.projectileSpeed; // Set speed
-                proj.validToDamage = true;
             }
 
-            // ✅ Assign Source Dice for Passives (e.g. Electro)
-            if (proj != null)
+            proj.owner = ProjectileOwner.Player;
+            proj.damage = finalDamage;
+            proj.isCrit = isCrit;
+            proj.isMulticast = multicastCount > 1;
+            proj.isHoming = true; // Dice projectiles are homing
+            proj.target = (diceData != null && diceData.passive is SniperPassive)
+                ? GetHighestHPEnemy()
+                : EnemySpawner.GetRandomEnemy();
+            proj.speed = Mathf.Max(6.5f, runtimeStats.projectileSpeed); // Smooth responsive projectile speed
+            proj.validToDamage = true;
+            proj.sourceDice = this;
+
+            if (DiceVFXManager.Instance != null)
             {
-                proj.sourceDice = this;
+                DiceVFXManager.Instance.ConfigureProjectile(proj, this, isCrit, multicastCount > 1);
             }
-
-            SpawnFloatingText(finalDamage, isCrit, multicastCount > 1);
         }
+    }
+
+    private Enemy GetHighestHPEnemy()
+    {
+        Enemy best = null;
+        float bestHP = -1f;
+        foreach (var e in EnemySpawner.activeEnemies)
+        {
+            if (e != null && !e.IsDead && e.health > bestHP)
+            {
+                bestHP = e.health;
+                best = e;
+            }
+        }
+        return best != null ? best : EnemySpawner.GetRandomEnemy();
     }
 
     public void SpawnFloatingText(float amount, bool isCrit, bool isMulticast, bool isHeal = false, bool isShield = false)

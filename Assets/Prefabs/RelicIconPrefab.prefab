@@ -66,8 +66,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: 0}
-  m_Type: 1
-  m_PreserveAspect: 0
+  m_Type: 0
+  m_PreserveAspect: 1
   m_FillCenter: 1
   m_FillMethod: 4
   m_FillAmount: 1
@@ -208,20 +208,20 @@ MonoBehaviour:
   counterText: {fileID: 2492673163954446743}
   rarityThemes:
   - rarity: 0
-    background: {fileID: 21300000, guid: 789089dd4e22b5e4c837918ed4756f27, type: 3}
-    border: {fileID: 21300000, guid: 17d73d8d99ed720448b874ec3ee79fe4, type: 3}
+    background: {fileID: 5552746636078242889, guid: 789089dd4e22b5e4c837918ed4756f27, type: 3}
+    border: {fileID: 1740833655456025424, guid: 17d73d8d99ed720448b874ec3ee79fe4, type: 3}
   - rarity: 1
     background: {fileID: 0}
     border: {fileID: 0}
   - rarity: 2
-    background: {fileID: 21300000, guid: bde3dee8376dbc847a7150d7ab55b5fb, type: 3}
-    border: {fileID: 21300000, guid: 3c1ed2418bf7d7e4cafacf1ba2f4dfdb, type: 3}
+    background: {fileID: 5844514618874089575, guid: bde3dee8376dbc847a7150d7ab55b5fb, type: 3}
+    border: {fileID: -2567643870906901860, guid: 3c1ed2418bf7d7e4cafacf1ba2f4dfdb, type: 3}
   - rarity: 3
-    background: {fileID: 21300000, guid: 76179208246cb4840971058c92f5a130, type: 3}
-    border: {fileID: 21300000, guid: 62f54ddc269770842bce66a0f6e71bb7, type: 3}
+    background: {fileID: 7940407547345198010, guid: 76179208246cb4840971058c92f5a130, type: 3}
+    border: {fileID: -2502370477456504503, guid: 62f54ddc269770842bce66a0f6e71bb7, type: 3}
   - rarity: 4
-    background: {fileID: 21300000, guid: d2b0fe5dccb2c2f4fbcec264819740c1, type: 3}
-    border: {fileID: 21300000, guid: dc564ded0ae66814eb17389082a7be0a, type: 3}
+    background: {fileID: -2187283642906863636, guid: d2b0fe5dccb2c2f4fbcec264819740c1, type: 3}
+    border: {fileID: 4220102737297087172, guid: dc564ded0ae66814eb17389082a7be0a, type: 3}
 --- !u!1 &7084912333803357174
 GameObject:
   m_ObjectHideFlags: 0

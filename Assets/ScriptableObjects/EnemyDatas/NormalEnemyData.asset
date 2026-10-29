@@ -12,14 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5132ef74c6c7192429e11668e876ed17, type: 3}
   m_Name: NormalEnemyData
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: Normal Enemy
+  enemyName: Crimson Imp
   enemyType: 0
   prefab: {fileID: 0}
-  icon: {fileID: 297761703447499198, guid: 1f8cab00aad158f4e8dd19434c5ec402, type: 3}
-  maxHealth: 100
-  damage: 1
+  icon: {fileID: 21300000, guid: 6aca82cca9532ea4684355874dab7eba, type: 3}
+  maxHealth: 80
+  damage: 4
   moveSpeed: 2
-  attackInterval: 2
+  attackInterval: 2.2
   traits: []
   lootTable: {fileID: 11400000, guid: cd1ba85304400464388c4c1a2892087f, type: 2}
-  healthBarColor: {r: 1, g: 0, b: 0, a: 1}
+  healthBarColor: {r: 0.92, g: 0.22, b: 0.26, a: 1}

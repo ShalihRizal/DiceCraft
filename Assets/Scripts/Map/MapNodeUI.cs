@@ -9,19 +9,18 @@ public class MapNodeUI : MonoBehaviour, IPointerClickHandler, IPointerEnterHandl
     public Image typeIcon; // The icon on top
     
     [Header("Colors")]
-    public Color lockedColor = Color.gray;
+    public Color lockedColor = new Color(0.45f, 0.48f, 0.54f, 1f);
     public Color availableColor = Color.white;
-    public Color completedColor = Color.green;
-    public Color bossColor = Color.red;
-    public Color highlightColor = Color.yellow;
-    public Color currentNodeColor = Color.cyan; // New color for current node
+    public Color completedColor = new Color(0.25f, 0.88f, 0.45f, 1f);
+    public Color bossColor = new Color(1f, 0.25f, 0.28f, 1f);
+    public Color highlightColor = new Color(1f, 0.88f, 0.25f, 1f);
+    public Color currentNodeColor = new Color(0.25f, 0.92f, 1f, 1f);
 
     private MapUI mapUI;
     public MapNode node;
 
     private void Awake()
     {
-        // Auto-assign references if missing
         if (hexImage == null) hexImage = GetComponent<Image>();
         
         if (typeIcon == null)
@@ -40,9 +39,31 @@ public class MapNodeUI : MonoBehaviour, IPointerClickHandler, IPointerEnterHandl
 
     public void SetIcon(Sprite sprite)
     {
+        if (hexImage == null) hexImage = GetComponent<Image>();
+        if (hexImage != null && hexImage.sprite == null)
+        {
+            hexImage.sprite = DiceVFXManager.LoadSprite("Sprites/Map/HexNode");
+            hexImage.preserveAspect = true;
+        }
+
         if (typeIcon != null)
         {
+            if (sprite == null && node != null)
+            {
+                string key = node.nodeType switch
+                {
+                    NodeType.Combat => "combat",
+                    NodeType.Elite => "elite",
+                    NodeType.Shop => "shop",
+                    NodeType.Campfire => "campfire",
+                    NodeType.Event => "event",
+                    NodeType.Boss => "boss",
+                    _ => "combat"
+                };
+                sprite = DiceVFXManager.LoadSprite($"Sprites/Map/{key}");
+            }
             typeIcon.sprite = sprite;
+            typeIcon.preserveAspect = true;
             typeIcon.gameObject.SetActive(sprite != null);
         }
     }
@@ -51,10 +72,8 @@ public class MapNodeUI : MonoBehaviour, IPointerClickHandler, IPointerEnterHandl
     {
         if (node == null) return;
         
-        // Base color logic
         Color color = node.isLocked ? lockedColor : availableColor;
         
-        // Highlight available nodes (Next Steps)
         if (node.isAvailable && !node.isLocked && !node.isCompleted)
         {
             color = highlightColor;
@@ -62,7 +81,6 @@ public class MapNodeUI : MonoBehaviour, IPointerClickHandler, IPointerEnterHandl
         
         if (node.isCompleted) color = completedColor;
         
-        // Current Node Highlight (Overrides Completed)
         if (MapManager.Instance != null && MapManager.Instance.currentNode == node)
         {
             color = currentNodeColor;
@@ -70,18 +88,24 @@ public class MapNodeUI : MonoBehaviour, IPointerClickHandler, IPointerEnterHandl
 
         if (node.nodeType == NodeType.Boss && !node.isCompleted && !node.isLocked) color = bossColor;
         
-        if (hexImage != null) hexImage.color = color;
+        if (hexImage != null)
+        {
+            if (hexImage.sprite == null)
+            {
+                hexImage.sprite = DiceVFXManager.LoadSprite("Sprites/Map/HexNode");
+            }
+            hexImage.color = color;
+        }
         
-        // Icon color logic
         if (typeIcon != null)
         {
-            typeIcon.color = node.isLocked ? new Color(1,1,1,0.5f) : Color.white;
+            typeIcon.color = node.isLocked ? new Color(1f, 1f, 1f, 0.55f) : Color.white;
         }
     }
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (node.isAvailable && !node.isLocked)
+        if (node != null && node.isAvailable && !node.isLocked)
         {
             mapUI.OnNodeClicked(node);
         }

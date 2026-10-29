@@ -12,16 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5132ef74c6c7192429e11668e876ed17, type: 3}
   m_Name: BossEnemyData
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: Boss Enemy
+  enemyName: Dread Overlord
   enemyType: 2
   prefab: {fileID: 0}
-  icon: {fileID: 297761703447499198, guid: 1f8cab00aad158f4e8dd19434c5ec402, type: 3}
-  maxHealth: 100
-  damage: 3
+  icon: {fileID: 21300000, guid: f700000361e9e8a4aa7aaf733713b903, type: 3}
+  maxHealth: 220
+  damage: 9
   moveSpeed: 2
-  attackInterval: 2
+  attackInterval: 1.7
   traits:
   - {fileID: 11400000, guid: 3db2dab58ed6dce40beac5f95a0b2f14, type: 2}
   - {fileID: 11400000, guid: fd4a1640ca0acf242bc1553efac05931, type: 2}
   lootTable: {fileID: 11400000, guid: cd1ba85304400464388c4c1a2892087f, type: 2}
-  healthBarColor: {r: 1, g: 0, b: 0, a: 1}
+  healthBarColor: {r: 0.95, g: 0.15, b: 0.25, a: 1}

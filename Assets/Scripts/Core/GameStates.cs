@@ -41,7 +41,7 @@ public class CombatState : IState
         Debug.Log("Entering Combat State");
         _gameManager.IsCombatActive = true;
         GameEvents.RaiseCombatStarted();
-        Object.FindFirstObjectByType<EnemySpawner>()?.StartCombat();
+        Object.FindAnyObjectByType<EnemySpawner>()?.StartCombat();
     }
 
     public void Execute()
@@ -133,7 +133,7 @@ public class MapState : IState
         _gameManager.IsCombatActive = false;
         
         // Show Map UI
-        Object.FindFirstObjectByType<MapUI>()?.Show();
+        Object.FindAnyObjectByType<MapUI>()?.Show();
     }
 
     public void Execute()
@@ -145,6 +145,6 @@ public class MapState : IState
     {
         Debug.Log("Exiting Map State");
         // Hide Map UI
-        Object.FindFirstObjectByType<MapUI>()?.Hide();
+        Object.FindAnyObjectByType<MapUI>()?.Hide();
     }
 }

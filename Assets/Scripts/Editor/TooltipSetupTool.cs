@@ -9,7 +9,7 @@ public class TooltipSetupTool : EditorWindow
     public static void SetupTooltipSystem()
     {
         // 1. Find or Create Canvas
-        Canvas canvas = FindFirstObjectByType<Canvas>();
+        Canvas canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null)
         {
             GameObject canvasObj = new GameObject("Canvas");
@@ -21,7 +21,7 @@ public class TooltipSetupTool : EditorWindow
         }
 
         // 2. Find or Create TooltipManager
-        TooltipManager manager = FindFirstObjectByType<TooltipManager>();
+        TooltipManager manager = FindAnyObjectByType<TooltipManager>();
         if (manager == null)
         {
             GameObject managerObj = new GameObject("TooltipManager");

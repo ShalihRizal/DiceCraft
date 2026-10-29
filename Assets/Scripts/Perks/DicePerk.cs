@@ -7,17 +7,20 @@ public class DicePerk : PerkData
 
     public override bool Apply()
     {
-        if (InventoryManager.Instance != null && diceToGive != null)
+        if (diceToGive == null) return false;
+
+        var spawner = FindAnyObjectByType<DiceSpawner>();
+        if (spawner != null)
+        {
+            Dice d = spawner.TrySpawnSpecificDice(diceToGive);
+            if (d != null) return true;
+        }
+
+        if (InventoryManager.Instance != null)
         {
             if (InventoryManager.Instance.AddDice(diceToGive))
             {
-                Debug.Log($"🎁 Perk Applied: Added {diceToGive.diceName} to inventory.");
                 return true;
-            }
-            else
-            {
-                Debug.LogWarning("🎁 Perk Failed: Inventory Full!");
-                return false;
             }
         }
         return false;

@@ -33,7 +33,7 @@ public class MainMenuSetupTool : EditorWindow
     static void CreateMainMenuUI()
     {
         // Find or create Canvas
-        Canvas canvas = FindFirstObjectByType<Canvas>();
+        Canvas canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null)
         {
             GameObject canvasObj = new GameObject("Canvas");
@@ -187,7 +187,7 @@ public class MainMenuSetupTool : EditorWindow
     static void CreateGameOverUI()
     {
         // Find or create Canvas
-        Canvas canvas = FindFirstObjectByType<Canvas>();
+        Canvas canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null)
         {
             Debug.LogError("No Canvas found! Please create a Canvas first.");

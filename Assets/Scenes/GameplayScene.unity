@@ -501,7 +501,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d4b5594306c0fb84b83cf475a600df7d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCurrency
-  currentGold: 0
+  currentGold: 100
   OnCurrencyChanged:
     m_PersistentCalls:
       m_Calls: []
@@ -2548,7 +2548,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.08, g: 0.11, b: 0.17, a: 0.98}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3132,15 +3132,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e1f4df322196e2846b192e5e2a09be8b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RelicManager
-  collectedRelics:
-  - {fileID: 11400000, guid: 72b996ec9bdee92459511c684e352c70, type: 2}
-  - {fileID: 11400000, guid: 2613bd63920d2474eac26ac41fa544f5, type: 2}
-  - {fileID: 11400000, guid: 8ba9a591762448944afa9ca9c8144868, type: 2}
-  - {fileID: 11400000, guid: 2015f4cfcf004d04cad3b1ca59d5c344, type: 2}
-  - {fileID: 11400000, guid: 4bb7a292476dab245ab38f4f561f89c9, type: 2}
-  - {fileID: 11400000, guid: 9dbc8ce3f3b3c9544a6c813b26cd028c, type: 2}
-  - {fileID: 11400000, guid: 8aa98c8c0f8b1f944bda161e6da779b6, type: 2}
-  - {fileID: 11400000, guid: 5214e23ecae6d2246903b00ba1fb0775, type: 2}
+  collectedRelics: []
 --- !u!4 &667438925
 Transform:
   m_ObjectHideFlags: 0
@@ -7643,7 +7635,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: (20)
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -7941,7 +7933,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   gridGenerator: {fileID: 396461181}
   dicePool: {fileID: 11400000, guid: 2d1316dfe88c882459a2543974944de4, type: 2}
-  startWithDiceCount: 9
+  startWithDiceCount: 3
 --- !u!4 &1813196560
 Transform:
   m_ObjectHideFlags: 0
@@ -8333,7 +8325,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.01}
+  m_Color: {r: 0, g: 0, b: 0, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -8365,7 +8357,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1856479790}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 31a19414c41e5ae4aae2af33fee712f6, type: 3}
   m_Name: 

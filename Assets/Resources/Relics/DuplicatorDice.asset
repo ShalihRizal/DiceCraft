@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: DuplicatorDice
   m_EditorClassIdentifier: Assembly-CSharp::RelicData
   relicName: Duplicator Dice
-  description: 
-  icon: {fileID: 0}
+  description: Every 6 dice merges, spawns a duplicate of the merged dice.
+  icon: {fileID: 21300000, guid: e500000261e9e8a4aa7aaf733713b902, type: 3}
   rarity: 4
-  cost: 100
+  cost: 250
   effectType: 5
-  effectValue: 0
+  effectValue: 6

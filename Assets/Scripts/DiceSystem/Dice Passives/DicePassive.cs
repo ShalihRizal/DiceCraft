@@ -126,7 +126,7 @@ public class DicePassive : ScriptableObject
 
     public virtual void OnDiceMerged(Dice owner, Dice mergedInto)
     {
-        DebugTrigger(owner, "OnDiceMerged");
+        DebugTrigger(mergedInto != null ? mergedInto : owner, "OnDiceMerged");
     }
 
     public virtual void OnCombatStart(Dice owner)
@@ -194,7 +194,8 @@ public class DicePassive : ScriptableObject
     {
         if (triggerEvents.HasFlag(ParseTrigger(triggerName)))
         {
-            Debug.Log($"🧩 Passive Triggered: {passiveName} on {owner.name} → {triggerName}");
+            string ownerName = owner != null ? owner.name : "Dice";
+            Debug.Log($"🧩 Passive Triggered: {passiveName} on {ownerName} → {triggerName}");
         }
     }
 
@@ -223,6 +224,7 @@ public class DicePassive : ScriptableObject
 
     protected void Log(Dice owner, string msg)
     {
-        Debug.Log($"[{passiveName}] ({owner.name}): {msg}");
+        string ownerName = owner != null ? owner.name : "Dice";
+        Debug.Log($"[{passiveName}] ({ownerName}): {msg}");
     }
 }

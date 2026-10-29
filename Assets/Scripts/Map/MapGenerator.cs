@@ -14,81 +14,92 @@ public class MapGenerator : MonoBehaviour
             return null;
         }
 
+        // Ensure sensible minimum map dimensions even if asset was misconfigured
+        int totalLayers = Mathf.Max(config.layers, 6);
+        int gridHeight = Mathf.Max(config.maxNodesPerLayer, 3);
+        float spacingX = Mathf.Max(config.nodeSpacingX, 160f);
+        float spacingY = Mathf.Max(config.nodeSpacingY, 130f);
+
         List<List<MapNode>> map = new List<List<MapNode>>();
 
-        // 1. Generate Layers and Nodes (Dense Grid)
-        int gridHeight = config.maxNodesPerLayer;
-        float totalMapHeight = (gridHeight - 1) * config.nodeSpacingY;
-        
-        // Probability of a node existing in the middle layers
-        float nodeProbability = 0.8f; 
+        float totalMapHeight = (gridHeight - 1) * spacingY;
+        float nodeProbability = 0.8f;
+        int center = gridHeight / 2;
 
-        for (int i = 0; i < config.layers; i++)
+        for (int i = 0; i < totalLayers; i++)
         {
             List<MapNode> layerNodes = new List<MapNode>();
             
             for (int row = 0; row < gridHeight; row++)
             {
-                // Logic for Start/End Nodes
-                if (i == 0 || i == config.layers - 1)
+                // Start and Boss layers have a single centered node
+                if (i == 0 || i == totalLayers - 1)
                 {
-                    if (row != gridHeight / 2) continue; // Only center node
+                    if (row != center) continue;
                 }
-                else
+                else if (i == 1)
                 {
-                    // Force Neighbors for Start Node (Layer 1)
-                    if (i == 1)
+                    // Ensure Layer 1 has neighbors for Start Node
+                    if (row != center && row != Mathf.Max(0, center - 1))
                     {
-                         // Start Node is at gridHeight/2 (Even Layer 0)
-                         // Connects to gridHeight/2 and gridHeight/2 - 1
-                         int center = gridHeight / 2;
-                         if (row == center || row == center - 1) 
-                         {
-                             // Force create
-                         }
-                         else if (Random.value > nodeProbability) continue;
-                    }
-                    // Force Neighbors for End Node (Layer N-1)
-                    else if (i == config.layers - 2)
-                    {
-                        int center = gridHeight / 2;
-                        if (row >= center - 1 && row <= center + 1)
-                        {
-                            // Force create
-                        }
-                        else if (Random.value > nodeProbability) continue;
-                    }
-                    else
-                    {
-                        // Random chance to skip node (create holes)
                         if (Random.value > nodeProbability) continue;
                     }
                 }
+                else if (i == totalLayers - 2)
+                {
+                    // Ensure penultimate layer has neighbors for Boss Node
+                    if (row < center - 1 || row > center + 1)
+                    {
+                        if (Random.value > nodeProbability) continue;
+                    }
+                }
+                else
+                {
+                    if (Random.value > nodeProbability) continue;
+                }
 
                 NodeType type = GetRandomNodeType(i);
-                if (i == config.layers - 1) type = NodeType.Boss;
+                if (i == totalLayers - 1)
+                {
+                    type = NodeType.Boss;
+                }
                 else if (i == 0)
                 {
-                    // Start Node Logic
-                    if (planeIndex > 1) type = NodeType.Shop; // Force Shop on Plane 2+
-                    else type = NodeType.Combat;
+                    type = (planeIndex > 1) ? NodeType.Shop : NodeType.Combat;
+                }
+                else if (i == totalLayers - 2 && row == center)
+                {
+                    // Guarantee a Shop or Rest option before the Boss
+                    type = NodeType.Shop;
                 }
 
                 MapNode node = new MapNode(type, i, layerNodes.Count); 
                 node.rowIndex = row; 
                 
                 // Hex Grid Position Logic
-                float x = i * config.nodeSpacingX;
-                float y = (row * config.nodeSpacingY) + ((i % 2) * config.nodeSpacingY * 0.5f);
-                y -= totalMapHeight / 2f;
+                float x = i * spacingX;
+                float y = (row * spacingY) + ((i % 2) * spacingY * 0.5f) - (totalMapHeight * 0.5f);
 
                 node.position = new Vector2(x, y);
                 layerNodes.Add(node);
             }
+
+            // Ensure every layer has at least one node
+            if (layerNodes.Count == 0)
+            {
+                NodeType fallbackType = (i == totalLayers - 1) ? NodeType.Boss : GetRandomNodeType(i);
+                MapNode fallbackNode = new MapNode(fallbackType, i, 0);
+                fallbackNode.rowIndex = center;
+                float x = i * spacingX;
+                float y = (center * spacingY) + ((i % 2) * spacingY * 0.5f) - (totalMapHeight * 0.5f);
+                fallbackNode.position = new Vector2(x, y);
+                layerNodes.Add(fallbackNode);
+            }
+
             map.Add(layerNodes);
         }
 
-        // 2. Connect Nodes (Strict Hex Adjacency)
+        // 2. Connect Nodes (Hex Adjacency + Fallback so no dead-ends occur)
         ConnectLayersHex(map);
         
         // 3. Prune Unreachable Nodes (Flood Fill)
@@ -101,16 +112,17 @@ public class MapGenerator : MonoBehaviour
     {
         if (config == null || map == null) return;
 
-        int gridHeight = config.maxNodesPerLayer;
-        float totalMapHeight = (gridHeight - 1) * config.nodeSpacingY;
+        int gridHeight = Mathf.Max(config.maxNodesPerLayer, 3);
+        float spacingX = Mathf.Max(config.nodeSpacingX, 160f);
+        float spacingY = Mathf.Max(config.nodeSpacingY, 130f);
+        float totalMapHeight = (gridHeight - 1) * spacingY;
 
         for (int i = 0; i < map.Count; i++)
         {
             foreach (var node in map[i])
             {
-                float x = i * config.nodeSpacingX;
-                float y = (node.rowIndex * config.nodeSpacingY) + ((i % 2) * config.nodeSpacingY * 0.5f);
-                y -= totalMapHeight / 2f;
+                float x = i * spacingX;
+                float y = (node.rowIndex * spacingY) + ((i % 2) * spacingY * 0.5f) - (totalMapHeight * 0.5f);
                 
                 node.position = new Vector2(x, y);
             }
@@ -126,24 +138,7 @@ public class MapGenerator : MonoBehaviour
 
             foreach (var node in currentLayer)
             {
-                // Strict Hex Neighbors (Forward)
-                // Even Col (i): Neighbors at Row, Row-1
-                // Odd Col (i): Neighbors at Row, Row+1
-                
-                List<int> targetRows = new List<int>();
-                targetRows.Add(node.rowIndex); // Same row is always a neighbor candidate?
-                // Wait, let's re-verify the offset logic.
-                // Even Col (0): Y = Row * H.
-                // Odd Col (1): Y = Row * H + 0.5H.
-                // Neighbor of Even(R) at Odd:
-                // Odd(R) is at Y+0.5H. (Down-Right)
-                // Odd(R-1) is at Y-0.5H. (Up-Right)
-                // So for Even Col: Neighbors are R and R-1.
-                
-                // Neighbor of Odd(R) at Even(Next is Even):
-                // Even(R) is at Y (Up-Right relative to Odd's Y+0.5)
-                // Even(R+1) is at Y+H (Down-Right relative to Odd's Y+0.5)
-                // So for Odd Col: Neighbors are R and R+1.
+                List<int> targetRows = new List<int> { node.rowIndex };
                 
                 if (i % 2 == 0) // Even Layer -> Odd Layer
                 {
@@ -156,27 +151,31 @@ public class MapGenerator : MonoBehaviour
 
                 foreach (var targetRow in targetRows)
                 {
-                    // Find node in next layer with this row index
                     var targetNode = nextLayer.Find(n => n.rowIndex == targetRow);
                     if (targetNode != null)
                     {
                         ConnectNodes(node, targetNode);
                     }
                 }
-                
-                // Extra "Right" Neighbor (Layer i+2, Same Row)
-                // User requested 3 traversable nodes: Top-Right, Right, Bottom-Right.
-                // "Right" corresponds to the node in the same row, 2 layers ahead (skipping the staggered layer).
-                if (i + 2 < map.Count)
+
+                // Fallback: if no strict hex neighbor existed in nextLayer, connect to the closest node in nextLayer
+                if (node.outgoingConnections.Count == 0 && nextLayer.Count > 0)
                 {
-                    List<MapNode> twoLayersAhead = map[i + 2];
-                    var rightNode = twoLayersAhead.Find(n => n.rowIndex == node.rowIndex);
-                    if (rightNode != null)
+                    MapNode closest = nextLayer.OrderBy(n => Mathf.Abs(n.rowIndex - node.rowIndex)).First();
+                    ConnectNodes(node, closest);
+                }
+            }
+
+            // Ensure every node in nextLayer has at least one incoming connection from currentLayer
+            if (currentLayer.Count > 0)
+            {
+                foreach (var nextNode in nextLayer)
+                {
+                    if (nextNode.incomingConnections.Count == 0)
                     {
-                        ConnectNodes(node, rightNode);
-                        // Debug.Log($"Connected Node {node.nodeIndex}(L{i}) to Right Node {rightNode.nodeIndex}(L{i+2})");
+                        MapNode closestPrev = currentLayer.OrderBy(n => Mathf.Abs(n.rowIndex - nextNode.rowIndex)).First();
+                        ConnectNodes(closestPrev, nextNode);
                     }
-                    // else Debug.Log($"Could not find Right Node for {node.nodeIndex}(L{i}) at Row {node.rowIndex} in Layer {i+2}");
                 }
             }
         }
@@ -190,16 +189,16 @@ public class MapGenerator : MonoBehaviour
         HashSet<MapNode> forwardReachable = new HashSet<MapNode>();
         Queue<MapNode> queue = new Queue<MapNode>();
         
-        foreach(var node in map[0])
+        foreach (var node in map[0])
         {
             forwardReachable.Add(node);
             queue.Enqueue(node);
         }
         
-        while(queue.Count > 0)
+        while (queue.Count > 0)
         {
             MapNode current = queue.Dequeue();
-            foreach(var connection in current.outgoingConnections)
+            foreach (var connection in current.outgoingConnections)
             {
                 if (connection.targetLayer < map.Count)
                 {
@@ -221,19 +220,18 @@ public class MapGenerator : MonoBehaviour
         HashSet<MapNode> backwardReachable = new HashSet<MapNode>();
         queue.Clear();
         
-        // Add all nodes in the last layer (Boss)
-        foreach(var node in map[map.Count - 1])
+        foreach (var node in map[map.Count - 1])
         {
             backwardReachable.Add(node);
             queue.Enqueue(node);
         }
         
-        while(queue.Count > 0)
+        while (queue.Count > 0)
         {
             MapNode current = queue.Dequeue();
-            foreach(var connection in current.incomingConnections)
+            foreach (var connection in current.incomingConnections)
             {
-                if (connection.targetLayer >= 0)
+                if (connection.targetLayer >= 0 && connection.targetLayer < map.Count)
                 {
                     var prevLayer = map[connection.targetLayer];
                     if (connection.targetIndex < prevLayer.Count)
@@ -250,34 +248,29 @@ public class MapGenerator : MonoBehaviour
         }
         
         // 3. Intersect: Node must be in BOTH sets
-        foreach(var layer in map)
+        foreach (var layer in map)
         {
-            for(int j = layer.Count - 1; j >= 0; j--)
+            for (int j = layer.Count - 1; j >= 0; j--)
             {
                 MapNode node = layer[j];
                 if (!forwardReachable.Contains(node) || !backwardReachable.Contains(node))
                 {
-                    // Remove connections TO this node from previous layers
-                    // This is hard because incoming connections point to source.
-                    // We need to find nodes that point TO this node.
-                    // Actually, we are just going to Re-Connect everything at the end.
-                    // So we don't need to manually remove connections here.
-                    
-                    layer.RemoveAt(j);
+                    if (layer.Count > 1) // Never remove the last remaining node in a layer
+                        layer.RemoveAt(j);
                 }
             }
             
             // Re-assign list indices after removal
-            for(int j=0; j<layer.Count; j++)
+            for (int j = 0; j < layer.Count; j++)
             {
                 layer[j].nodeIndex = j;
             }
         }
         
-        // 4. Re-Connect Everything
-        foreach(var layer in map)
+        // 4. Re-Connect Everything cleanly with updated indices
+        foreach (var layer in map)
         {
-            foreach(var node in layer)
+            foreach (var node in layer)
             {
                 node.outgoingConnections.Clear();
                 node.incomingConnections.Clear();
@@ -288,7 +281,6 @@ public class MapGenerator : MonoBehaviour
 
     private void ConnectNodes(MapNode source, MapNode target)
     {
-        // Check if connection already exists
         if (!source.outgoingConnections.Exists(c => c.targetLayer == target.layerIndex && c.targetIndex == target.nodeIndex))
         {
             source.outgoingConnections.Add(new NodeConnection(target.layerIndex, target.nodeIndex));
@@ -301,9 +293,12 @@ public class MapGenerator : MonoBehaviour
 
     private NodeType GetRandomNodeType(int layerIndex)
     {
-        // Simple weighted random
+        if (config.nodeWeights == null || config.nodeWeights.Count == 0)
+            return NodeType.Combat;
+
         int totalWeight = 0;
         foreach (var w in config.nodeWeights) totalWeight += w.weight;
+        if (totalWeight <= 0) return NodeType.Combat;
 
         int rnd = Random.Range(0, totalWeight);
         int currentWeight = 0;

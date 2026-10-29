@@ -28,23 +28,40 @@ public static class NumberFormatter
     }
 
     /// <summary>
-    /// Format HP specifically (always shows at least 1 decimal for clarity)
+    /// Format HP specifically (e.g. 1000 -> 1k, 1500000 -> 1.5m, 1000000 -> 1m)
     /// </summary>
     public static string FormatHP(float hp)
     {
-        if (hp < 1000)
+        if (hp < 1000f)
             return Mathf.RoundToInt(hp).ToString();
 
-        if (hp < 1000000) // Thousands (K)
-            return (hp / 1000f).ToString("0.0") + "K";
+        if (hp < 1000000f)
+        {
+            float val = hp / 1000f;
+            return (val % 1f == 0f ? $"{val:0}" : $"{val:0.#}") + "k";
+        }
 
-        if (hp < 1000000000) // Millions (M)
-            return (hp / 1000000f).ToString("0.0") + "M";
+        if (hp < 1000000000f)
+        {
+            float val = hp / 1000000f;
+            return (val % 1f == 0f ? $"{val:0}" : $"{val:0.#}") + "m";
+        }
 
-        if (hp < 1000000000000) // Billions (B)
-            return (hp / 1000000000f).ToString("0.0") + "B";
+        if (hp < 1000000000000f)
+        {
+            float val = hp / 1000000000f;
+            return (val % 1f == 0f ? $"{val:0}" : $"{val:0.#}") + "b";
+        }
 
-        // Trillions (T)
-        return (hp / 1000000000000f).ToString("0.0") + "T";
+        float tVal = hp / 1000000000000f;
+        return (tVal % 1f == 0f ? $"{tVal:0}" : $"{tVal:0.#}") + "t";
+    }
+
+    /// <summary>
+    /// Format current and max HP together (e.g. "1.0M / 2.5M")
+    /// </summary>
+    public static string FormatHP(float currentHP, float maxHP)
+    {
+        return $"{FormatHP(currentHP)} / {FormatHP(maxHP)}";
     }
 }

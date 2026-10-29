@@ -8,7 +8,7 @@ public class InventorySetupTool : EditorWindow
     public static void SetupInventoryUI()
     {
         // 1. Find or Create Canvas
-        Canvas canvas = FindFirstObjectByType<Canvas>();
+        Canvas canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null)
         {
             GameObject canvasObj = new GameObject("Canvas");
@@ -32,7 +32,7 @@ public class InventorySetupTool : EditorWindow
         }
 
         // 2. Create Inventory Manager
-        InventoryManager inventoryManager = FindFirstObjectByType<InventoryManager>();
+        InventoryManager inventoryManager = FindAnyObjectByType<InventoryManager>();
         if (inventoryManager == null)
         {
             GameObject managerObj = new GameObject("InventoryManager");
@@ -111,7 +111,7 @@ public class InventorySetupTool : EditorWindow
         inventoryManager.inventoryUI = inventoryUI;
 
         // 7. Create Trash UI
-        TrashUI trashUI = FindFirstObjectByType<TrashUI>();
+        TrashUI trashUI = FindAnyObjectByType<TrashUI>();
         if (trashUI == null)
         {
             GameObject trashObj = new GameObject("TrashZoneUI");

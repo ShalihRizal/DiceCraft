@@ -142,7 +142,7 @@ public class ShopSetupTool : EditorWindow
         vlg.childForceExpandWidth = true;
 
         // Assign to ShopManager if present
-        ShopManager manager = Object.FindFirstObjectByType<ShopManager>();
+        ShopManager manager = Object.FindAnyObjectByType<ShopManager>();
         if (manager != null)
         {
             manager.shopRootUI = shopPanel;
@@ -214,7 +214,7 @@ public class ShopSetupTool : EditorWindow
 
     private void AssignReferences()
     {
-        ShopManager manager = FindFirstObjectByType<ShopManager>();
+        ShopManager manager = FindAnyObjectByType<ShopManager>();
         if (manager == null)
         {
             Debug.LogError("ShopManager not found!");

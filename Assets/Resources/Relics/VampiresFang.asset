@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RelicData
   relicName: Vampire's Fang
   description: Heals 2 HP on enemy kill.
-  icon: {fileID: 21300000, guid: e34728dfc009bf74f83ff61b3229ac21, type: 3}
+  icon: {fileID: 501938400514897309, guid: e34728dfc009bf74f83ff61b3229ac21, type: 3}
   rarity: 0
   cost: 150
-  effectType: 0
-  effectValue: 0
+  effectType: 4
+  effectValue: 2

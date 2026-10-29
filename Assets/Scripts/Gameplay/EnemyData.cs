@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using TheBazaarFramework;
 
 public enum EnemyType
 {
@@ -23,8 +24,12 @@ public class EnemyData : ScriptableObject
     public float moveSpeed = 2f;
     public float attackInterval = 2f;
 
-    [Header("Traits")]
+    [Header("Traits (Legacy)")]
     public List<EnemyTrait> traits = new List<EnemyTrait>();
+
+    [Header("Abilities (Modular Graph)")]
+    [SerializeReference]
+    public List<TAbility> abilities = new List<TAbility>();
 
     [Header("Loot")]
     public LootTable lootTable;

@@ -4,28 +4,29 @@ public class LootPickup : MonoBehaviour
 {
     public LootDrop lootDrop;
     public float collectRadius = 1.5f;
-    public float autoCollectDelay = 0.5f;
+    public float autoCollectDelay = 1.2f;
 
     private float spawnTime;
     private bool collected = false;
 
+    void OnEnable()
+    {
+        GameEvents.OnCombatEnded += Collect;
+    }
+
     void Start()
     {
         spawnTime = Time.time;
-        
-        // Add visual based on loot type
         CreateVisual();
     }
 
     void CreateVisual()
     {
-        // Only create sprite if one doesn't exist (e.g. from prefab)
         SpriteRenderer sr = GetComponent<SpriteRenderer>();
         if (sr == null)
         {
             sr = gameObject.AddComponent<SpriteRenderer>();
             
-            // Set color based on loot type
             Color color = lootDrop.type switch
             {
                 LootType.Gold => Color.yellow,
@@ -38,7 +39,6 @@ public class LootPickup : MonoBehaviour
             
             sr.color = color;
             
-            // Create a simple circle sprite
             Texture2D texture = new Texture2D(32, 32);
             for (int y = 0; y < 32; y++)
             {
@@ -53,7 +53,6 @@ public class LootPickup : MonoBehaviour
             sr.sprite = Sprite.Create(texture, new Rect(0, 0, 32, 32), new Vector2(0.5f, 0.5f));
         }
         
-        // Ensure collider for mouse interaction
         if (gameObject.GetComponent<Collider2D>() == null)
         {
             CircleCollider2D col = gameObject.AddComponent<CircleCollider2D>();
@@ -64,24 +63,15 @@ public class LootPickup : MonoBehaviour
 
     void Update()
     {
-        // Auto-collect after delay
         if (!collected && Time.time - spawnTime > autoCollectDelay)
         {
-            // Check distance to player (assuming player is at a fixed position or find PlayerHealth)
-            PlayerHealth player = FindFirstObjectByType<PlayerHealth>();
-            if (player != null)
-            {
-                float dist = Vector3.Distance(transform.position, player.transform.position);
-                if (dist < collectRadius)
-                {
-                    Collect();
-                }
-            }
+            Collect();
         }
     }
 
     void OnDisable()
     {
+        GameEvents.OnCombatEnded -= Collect;
         if (TooltipManager.Instance != null)
         {
             TooltipManager.Instance.HideTooltip();
@@ -114,6 +104,7 @@ public class LootPickup : MonoBehaviour
 
     void Collect()
     {
+        if (collected) return;
         collected = true;
 
         switch (lootDrop.type)
@@ -126,18 +117,12 @@ public class LootPickup : MonoBehaviour
                 break;
 
             case LootType.DicePips:
-                // TODO: Implement Dice Pips currency
-                Debug.Log($"Collected {lootDrop.amount} Dice Pips!");
                 break;
 
             case LootType.Relic:
-                // TODO: Grant random relic of specified rarity
-                Debug.Log($"Collected Relic ({lootDrop.relicRarity})!");
                 break;
 
             case LootType.Dice:
-                // TODO: Grant random dice
-                Debug.Log($"Collected Dice!");
                 break;
 
             case LootType.HealthOrb:

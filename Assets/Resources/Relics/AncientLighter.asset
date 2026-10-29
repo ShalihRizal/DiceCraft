@@ -14,14 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RelicData
   relicName: Ancient Lighter
   description: Increases Fire Dice passive damage bonus by 10%.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: e500000161e9e8a4aa7aaf733713b901, type: 3}
   rarity: 2
   cost: 180
-  trigger: 0
-  effect: 6
-  baseValue: 0.1
-  valuePerLevel: 0.05
-  targetDiceData: {fileID: 11400000, guid: f8e4e79631965954ca41b10d87688578, type: 2}
-  maxLevel: 3
-  currentLevel: 1
-  upgradeIcons: []
+  effectType: 1
+  effectValue: 0.1

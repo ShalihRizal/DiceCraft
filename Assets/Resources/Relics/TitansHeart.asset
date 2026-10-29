@@ -14,14 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RelicData
   relicName: Titan's Heart
   description: Increases Max HP by 20.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: e500000661e9e8a4aa7aaf733713b906, type: 3}
   rarity: 3
   cost: 300
-  trigger: 0
-  effect: 4
-  baseValue: 20
-  valuePerLevel: 0
-  targetDiceData: {fileID: 0}
-  maxLevel: 1
-  currentLevel: 1
-  upgradeIcons: []
+  effectType: 1
+  effectValue: 20

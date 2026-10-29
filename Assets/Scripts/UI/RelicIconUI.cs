@@ -25,22 +25,49 @@ public class RelicIconUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
     public void Setup(RelicData data)
     {
         relicData = data;
+        if (data == null) return;
+
         if (iconImage != null)
         {
-            iconImage.sprite = data.icon;
+            Sprite resolved = DiceVFXManager.GetRelicSprite(data);
+            if (resolved == null) resolved = data.icon;
+            iconImage.sprite = resolved;
+            iconImage.type = Image.Type.Simple;
+            iconImage.preserveAspect = true;
+            if (resolved != null)
+            {
+                iconImage.color = Color.white;
+                data.icon = resolved;
+            }
+            else
+            {
+                // Fallback colored badge instead of blank white square
+                iconImage.color = GetRarityFallbackColor(data.rarity);
+            }
         }
 
         // Apply Rarity Visuals
         if (rarityThemes != null && rarityThemes.Count > 0)
         {
             var theme = rarityThemes.Find(t => t.rarity == data.rarity);
-            
-            // If theme found (or default/fallback logic if you want)
-            if (backgroundImage != null) backgroundImage.sprite = theme.background;
-            if (borderImage != null) borderImage.sprite = theme.border;
+            if (backgroundImage != null && theme.background != null) backgroundImage.sprite = theme.background;
+            if (borderImage != null && theme.border != null) borderImage.sprite = theme.border;
         }
 
         UpdateCounterText();
+    }
+
+    private Color GetRarityFallbackColor(RelicRarity rarity)
+    {
+        return rarity switch
+        {
+            RelicRarity.Common => new Color(0.28f, 0.36f, 0.45f, 1f),
+            RelicRarity.Rare => new Color(0.20f, 0.45f, 0.78f, 1f),
+            RelicRarity.Epic => new Color(0.55f, 0.25f, 0.75f, 1f),
+            RelicRarity.Legendary => new Color(0.85f, 0.62f, 0.15f, 1f),
+            RelicRarity.Mythic => new Color(0.82f, 0.22f, 0.28f, 1f),
+            _ => new Color(0.3f, 0.35f, 0.4f, 1f)
+        };
     }
 
     public void UpdateCounterText()
@@ -48,9 +75,19 @@ public class RelicIconUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
         if (counterText == null || relicData == null) return;
 
         // Check if this is the Duplicator relic
-        if (relicData.relicName.Contains("Duplicator") && RelicManager.Instance != null)
+        if (relicData.relicName != null && relicData.relicName.Contains("Duplicator") && RelicManager.Instance != null)
         {
             counterText.text = RelicManager.Instance.GetDuplicatorProgress();
+            counterText.gameObject.SetActive(true);
+        }
+        else if (relicData.icon == null && !string.IsNullOrEmpty(relicData.relicName))
+        {
+            // Show 2-letter monogram if icon sprite is missing
+            string[] parts = relicData.relicName.Split(' ');
+            string label = parts.Length >= 2 && parts[0].Length > 0 && parts[1].Length > 0
+                ? $"{parts[0][0]}{parts[1][0]}".ToUpperInvariant()
+                : relicData.relicName.Substring(0, Mathf.Min(2, relicData.relicName.Length)).ToUpperInvariant();
+            counterText.text = label;
             counterText.gameObject.SetActive(true);
         }
         else

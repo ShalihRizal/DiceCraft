@@ -66,7 +66,7 @@ public class RelicSetupTool : EditorWindow
 
     private void AssignRelicsToShop()
     {
-        ShopManager shop = FindFirstObjectByType<ShopManager>();
+        ShopManager shop = FindAnyObjectByType<ShopManager>();
         if (shop == null)
         {
             // Try to find prefab or open scene? 

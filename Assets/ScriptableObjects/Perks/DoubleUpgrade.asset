@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradePerk
   perkName: Double Upgrade
   description: Upgrades 2 random dice
-  icon: {fileID: 0}
+  icon: {fileID: -6129988501556533320, guid: 9feeb46d872f14747a04c6a81da29596, type: 3}
   rarity: 1
   amountToUpgrade: 2

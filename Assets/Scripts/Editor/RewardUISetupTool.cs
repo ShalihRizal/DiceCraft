@@ -8,7 +8,7 @@ public class RewardUISetupTool : EditorWindow
     [MenuItem("Tools/Setup Reward UI")]
     public static void Setup()
     {
-        Canvas canvas = FindFirstObjectByType<Canvas>();
+        Canvas canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null)
         {
             Debug.LogError("No Canvas found! Please create a Canvas first.");
@@ -16,7 +16,7 @@ public class RewardUISetupTool : EditorWindow
         }
 
         // 1. Setup RewardManager
-        RewardManager manager = FindFirstObjectByType<RewardManager>();
+        RewardManager manager = FindAnyObjectByType<RewardManager>();
         if (manager == null)
         {
             GameObject managerGO = new GameObject("RewardManager");
@@ -25,7 +25,7 @@ public class RewardUISetupTool : EditorWindow
         }
 
         // 2. Setup RewardPanel
-        RewardUI rewardUI = FindFirstObjectByType<RewardUI>();
+        RewardUI rewardUI = FindAnyObjectByType<RewardUI>();
         GameObject panelGO;
         
         if (rewardUI == null)

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17e829fd1e64e7049838ca4dec7d909d, type: 3}
+  m_Name: JokerPassive
+  m_EditorClassIdentifier: Assembly-CSharp::JokerPassive
+  passiveName: Joker Passive
+  description: When swapped with another dice, transforms into a copy of that dice.
+  icon: {fileID: -6129988501556533320, guid: 9feeb46d872f14747a04c6a81da29596, type: 3}
+  triggerEvents: 0
+  duration: 0
+  cooldown: 0
+  valuesPerLevel: []

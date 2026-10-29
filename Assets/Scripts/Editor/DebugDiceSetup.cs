@@ -8,7 +8,7 @@ public class DebugDiceSetup : MonoBehaviour
     {
         Debug.Log("--- Starting Dice Setup Check ---");
 
-        Dice[] allDice = FindObjectsByType<Dice>(FindObjectsSortMode.None);
+        Dice[] allDice = FindObjectsByType<Dice>();
         Debug.Log($"Found {allDice.Length} Dice in the scene.");
 
         foreach (var dice in allDice)

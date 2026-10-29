@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StatBoostPerk
   perkName: Crit Chance Boost (Epic)
   description: Increases crit chance by 5%
-  icon: {fileID: 0}
+  icon: {fileID: -6129988501556533320, guid: 9feeb46d872f14747a04c6a81da29596, type: 3}
   rarity: 2
   damageMultiplier: 0
   fireRateMultiplier: 0

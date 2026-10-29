@@ -1,21 +1,25 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using DG.Tweening;
 
 public class Enemy : MonoBehaviour
 {
     [Header("Runtime Data")]
     public EnemyData enemyData;
     
-    public float health;
+    public float health = 60f;
+    public float currentShield = 0f;
+    public bool isPreScaled = false;
+    public bool isMinion = false;
 
-    public float MaxHealth { get; private set; } // Renamed to property
+    public float MaxHealth { get; private set; }
     private EnemyHealthUI healthUI;
 
     public GameObject projectilePrefab;
-    public GameObject healthBarPrefab; // Prefab for health bar
-    public float fireInterval = 1f;
-    public float projectileDamage = 1f;
+    public GameObject healthBarPrefab;
+    public float fireInterval = 1.8f;
+    public float projectileDamage = 4f;
 
     private bool isDead = false;
     public bool IsDead => isDead;
@@ -31,65 +35,90 @@ public class Enemy : MonoBehaviour
     private List<Enemy> linkedMinions = new List<Enemy>();
     public bool immuneWhileMinionsAlive = false;
 
+    private SpriteRenderer spriteRenderer;
+    private Color baseColor = Color.white;
+    private Vector3 baseScale = Vector3.one;
+    private Tween idleTween;
+
     public void RegisterLinkedMinion(Enemy minion)
     {
         if (minion != null)
         {
             linkedMinions.Add(minion);
             immuneWhileMinionsAlive = true;
+            if (healthUI != null) healthUI.ShowImmune();
+            UpdateBossHUDIfActive(true);
             Debug.Log($"{name} is now protected by {minion.name}!");
         }
     }
 
+    public bool IsCurrentlyImmune()
+    {
+        if (!immuneWhileMinionsAlive) return false;
+        linkedMinions.RemoveAll(m => m == null || m.IsDead);
+        if (linkedMinions.Count == 0)
+        {
+            immuneWhileMinionsAlive = false;
+            return false;
+        }
+        return true;
+    }
+
     void Start()
     {
+        spriteRenderer = GetComponent<SpriteRenderer>();
+        if (spriteRenderer == null)
+        {
+            spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        }
+
         InitializeFromData();
-        
-        Debug.Log($"[Enemy] Before scaling: HP={health}, Damage={projectileDamage}");
-        
-        // Apply difficulty scaling FIRST
-        if (DifficultyManager.Instance != null)
+        ApplyVisualAppearance();
+
+        // Apply difficulty scaling FIRST (unless pre-scaled summon/minion)
+        if (!isPreScaled && DifficultyManager.Instance != null)
         {
             DifficultyManager.Instance.ScaleEnemy(this);
-            Debug.Log($"[Enemy] After scaling: HP={health}, Damage={projectileDamage}");
-        }
-        else
-        {
-            Debug.LogWarning("[Enemy] DifficultyManager.Instance is NULL!");
         }
         
-        // THEN set maxHealth (after scaling)
-        MaxHealth = health;
+        // Set MaxHealth after scaling
+        MaxHealth = Mathf.Max(1f, health);
         
-        // Initialize health UI
-        if (enemyData.enemyType == EnemyType.Boss)
+        // Initialize overhead health UI for every enemy
+        InitializeHealthUI();
+
+        // Also wire top-center Boss/Elite HUD if this is a Boss or Elite
+        if (enemyData != null && (enemyData.enemyType == EnemyType.Boss || enemyData.enemyType == EnemyType.Elite))
         {
-            // Find Boss UI in scene
-            BossHealthBarUI bossUI = FindFirstObjectByType<BossHealthBarUI>(FindObjectsInactive.Include); // Unity 2023+
-            if (bossUI == null) bossUI = FindFirstObjectByType<BossHealthBarUI>(FindObjectsInactive.Include); // Fallback to includeInactive=true
-            
+            BossHealthBarUI bossUI = FindAnyObjectByType<BossHealthBarUI>(FindObjectsInactive.Include);
             if (bossUI != null)
             {
-                bossUI.Setup(this);
-                // Don't add local health UI
+                bool shouldSetup = enemyData.enemyType == EnemyType.Boss;
+                if (!shouldSetup)
+                {
+                    // Setup for Elite if no Boss is currently alive
+                    bool anyBossAlive = false;
+                    foreach (var active in EnemySpawner.activeEnemies)
+                    {
+                        if (active != null && active.enemyData != null && active.enemyData.enemyType == EnemyType.Boss)
+                        {
+                            anyBossAlive = true;
+                            break;
+                        }
+                    }
+                    shouldSetup = !anyBossAlive;
+                }
+
+                if (shouldSetup)
+                {
+                    bossUI.Setup(this);
+                }
             }
-            else
-            {
-                Debug.LogWarning("⚠️ BossHealthBarUI not found in scene!");
-                // Fallback to normal UI if prefab exists, otherwise AddComponent (legacy)
-                InitializeHealthUI();
-            }
-        }
-        else
-        {
-            // Standard enemy UI
-            InitializeHealthUI();
         }
 
         if (ObjectPooler.Instance != null && projectilePrefab != null)
         {
             string poolTag = projectilePrefab.name;
-            
             if (!ObjectPooler.Instance.poolDictionary.ContainsKey(poolTag))
             {
                 ObjectPooler.Instance.CreatePool(poolTag, projectilePrefab, 10);
@@ -99,12 +128,67 @@ public class Enemy : MonoBehaviour
         // Trigger OnSpawned traits
         TriggerTraits(EnemyEventTrigger.OnSpawned);
         
-        // Ensure collider for mouse events
-        if (GetComponent<Collider2D>() == null)
+        // Ensure collider for mouse hover & projectile collisions
+        CircleCollider2D col = GetComponent<CircleCollider2D>();
+        if (col == null && GetComponent<Collider2D>() == null)
         {
-            CircleCollider2D col = gameObject.AddComponent<CircleCollider2D>();
-            col.radius = 0.5f;
+            col = gameObject.AddComponent<CircleCollider2D>();
         }
+        if (col != null)
+        {
+            col.radius = 0.55f;
+        }
+    }
+
+    private void ApplyVisualAppearance()
+    {
+        EnemyType type = enemyData != null ? enemyData.enemyType : EnemyType.Normal;
+
+        if (spriteRenderer != null)
+        {
+            Sprite targetSprite = enemyData != null ? enemyData.icon : null;
+            if (targetSprite == null)
+            {
+                if (isMinion)
+                    targetSprite = DiceVFXManager.LoadSprite("Sprites/Enemies/Enemy_Minion");
+                else if (type == EnemyType.Boss)
+                    targetSprite = DiceVFXManager.LoadSprite("Sprites/Enemies/Enemy_Boss");
+                else if (type == EnemyType.Elite)
+                    targetSprite = DiceVFXManager.LoadSprite("Sprites/Enemies/Enemy_Elite");
+                else
+                    targetSprite = DiceVFXManager.LoadSprite("Sprites/Enemies/Enemy_Normal");
+
+                if (enemyData != null && !isMinion && targetSprite != null)
+                {
+                    enemyData.icon = targetSprite;
+                }
+            }
+
+            if (targetSprite != null)
+            {
+                spriteRenderer.sprite = targetSprite;
+            }
+            spriteRenderer.color = Color.white;
+            baseColor = spriteRenderer.color;
+        }
+
+        float scaleVal = 1.0f;
+        if (isMinion) scaleVal = 0.78f;
+        else if (type == EnemyType.Elite) scaleVal = 1.22f;
+        else if (type == EnemyType.Boss) scaleVal = 1.45f;
+
+        baseScale = Vector3.one * scaleVal;
+        transform.localScale = Vector3.zero;
+        transform.DOScale(baseScale, 0.32f).SetEase(Ease.OutBack).SetLink(gameObject).OnComplete(() =>
+        {
+            if (this != null && !isDead)
+            {
+                idleTween = transform.DOScale(new Vector3(baseScale.x * 1.04f, baseScale.y * 0.96f, baseScale.z), Random.Range(0.9f, 1.2f))
+                    .SetLoops(-1, LoopType.Yoyo)
+                    .SetEase(Ease.InOutSine)
+                    .SetLink(gameObject);
+            }
+        });
     }
 
     void InitializeHealthUI()
@@ -112,28 +196,24 @@ public class Enemy : MonoBehaviour
         if (healthBarPrefab != null)
         {
             GameObject hpObj = Instantiate(healthBarPrefab, transform);
-            // Default to zero, then adjust if component exists
-            hpObj.transform.localPosition = Vector3.zero; 
+            hpObj.transform.localPosition = Vector3.zero;
             
             healthUI = hpObj.GetComponent<EnemyHealthUI>();
             if (healthUI == null) healthUI = hpObj.GetComponentInChildren<EnemyHealthUI>();
             
             if (healthUI != null)
             {
-                // Apply the offset defined in the UI script
-                hpObj.transform.localPosition = healthUI.offset;
-                healthUI.Setup(MaxHealth);
-            }
-            else
-            {
-                 Debug.LogWarning("EnemyHealthUI component missing on healthBarPrefab!");
+                float yOffset = healthUI.offset.y;
+                if (enemyData != null && enemyData.enemyType == EnemyType.Boss) yOffset = 1.15f;
+                else if (enemyData != null && enemyData.enemyType == EnemyType.Elite) yOffset = 1.05f;
+                hpObj.transform.localPosition = new Vector3(0f, yOffset, 0f);
+                healthUI.Setup(MaxHealth, this);
             }
         }
         else
         {
-             // Legacy fallback if no prefab assigned
-             healthUI = gameObject.AddComponent<EnemyHealthUI>();
-             healthUI.Setup(MaxHealth);
+            healthUI = gameObject.AddComponent<EnemyHealthUI>();
+            healthUI.Setup(MaxHealth, this);
         }
     }
 
@@ -159,14 +239,18 @@ public class Enemy : MonoBehaviour
         {
             health = enemyData.maxHealth;
             projectileDamage = enemyData.damage;
-            fireInterval = enemyData.attackInterval;
+            fireInterval = Mathf.Max(0.4f, enemyData.attackInterval);
+            gameObject.name = string.IsNullOrEmpty(enemyData.enemyName) ? gameObject.name : enemyData.enemyName;
             
             // Apply all traits
-            foreach (var trait in enemyData.traits)
+            if (enemyData.traits != null)
             {
-                if (trait != null)
+                foreach (var trait in enemyData.traits)
                 {
-                    trait.OnApplied(this);
+                    if (trait != null)
+                    {
+                        trait.OnApplied(this);
+                    }
                 }
             }
         }
@@ -174,82 +258,75 @@ public class Enemy : MonoBehaviour
 
     public void Heal(float amount)
     {
+        if (isDead || amount <= 0f) return;
+
+        float prev = health;
         health = Mathf.Min(health + amount, MaxHealth);
+        float actualHealed = health - prev;
         
         if (healthUI != null)
         {
-            healthUI.UpdateHealth(health);
+            healthUI.UpdateHealth(health, currentShield);
         }
 
-        // Update Boss UI
-        if (enemyData.enemyType == EnemyType.Boss)
+        UpdateBossHUDIfActive(false);
+
+        if (actualHealed >= 1f && DiceVFXManager.Instance != null)
         {
-             BossHealthBarUI bossUI = FindFirstObjectByType<BossHealthBarUI>(FindObjectsInactive.Include);
-             if (bossUI == null) bossUI = FindFirstObjectByType<BossHealthBarUI>(FindObjectsInactive.Include);
-             
-             if (bossUI != null)
-             {
-                 bossUI.UpdateHealth(health);
-             }
+            DiceVFXManager.Instance.SpawnFloatingTextAt(
+                transform.position + new Vector3(0f, 0.45f, 0f),
+                $"+{NumberFormatter.FormatHP(actualHealed)} HP",
+                new Color(0.35f, 1f, 0.55f),
+                28
+            );
         }
     }
 
     public void TakeDamage(float amount)
     {
+        if (isDead || amount <= 0f) return;
+
         // Immunity Check
-        if (immuneWhileMinionsAlive)
+        if (IsCurrentlyImmune())
         {
-            // Clean up dead minions from list
-            linkedMinions.RemoveAll(m => m == null || m.IsDead);
-            
-            if (linkedMinions.Count > 0)
+            if (healthUI != null) healthUI.ShowImmune();
+            UpdateBossHUDIfActive(true);
+            return;
+        }
+
+        // Hit flash & punch
+        PlayHitFeedback();
+
+        // Absorb with shield first
+        float remainingDamage = amount;
+        if (currentShield > 0f)
+        {
+            if (currentShield >= remainingDamage)
             {
-                // Is Immune!
-                if (healthUI != null) healthUI.ShowImmune();
-                
-                // Update Boss UI if applicable
-                if (enemyData != null && enemyData.enemyType == EnemyType.Boss)
-                {
-                    BossHealthBarUI bossUI = FindFirstObjectByType<BossHealthBarUI>();
-                    if (bossUI == null) bossUI = FindFirstObjectByType<BossHealthBarUI>();
-                    if (bossUI != null) bossUI.ShowImmune();
-                }
-                
-                return; // Block damage
+                currentShield -= remainingDamage;
+                remainingDamage = 0f;
             }
             else
             {
-                // All minions dead, immunity lost
-                immuneWhileMinionsAlive = false;
-                // Update UI back to numbers? handled by next UpdateHealth call or we can force it:
-                if (healthUI != null) healthUI.UpdateHealth(health);
+                remainingDamage -= currentShield;
+                currentShield = 0f;
             }
         }
 
-        health -= amount;
+        health = Mathf.Max(0f, health - remainingDamage);
 
         if (healthUI != null) 
         {
-            healthUI.UpdateHealth(health);
+            healthUI.UpdateHealth(health, currentShield);
         }
         
-        // Also update Boss UI if this is a boss
-        if (enemyData != null && enemyData.enemyType == EnemyType.Boss)
-        {
-             BossHealthBarUI bossUI = FindFirstObjectByType<BossHealthBarUI>();
-             if (bossUI == null) bossUI = FindFirstObjectByType<BossHealthBarUI>();
-             
-             if (bossUI != null)
-             {
-                 bossUI.UpdateHealth(health);
-             }
-        }
+        UpdateBossHUDIfActive(false);
 
         // Trigger OnDamaged traits
         TriggerTraits(EnemyEventTrigger.OnDamaged);
 
         // Check HP thresholds
-        float healthPercent = (health / MaxHealth) * 100f;
+        float healthPercent = MaxHealth > 0f ? (health / MaxHealth) * 100f : 0f;
         
         if (!triggered50Percent && healthPercent <= 50f)
         {
@@ -275,33 +352,90 @@ public class Enemy : MonoBehaviour
         }
     }
 
+    private void PlayHitFeedback()
+    {
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.DOKill();
+            spriteRenderer.color = new Color(1f, 0.45f, 0.45f, 1f);
+            spriteRenderer.DOColor(baseColor, 0.16f).SetLink(gameObject);
+        }
+
+        transform.DOKill();
+        transform.localScale = baseScale;
+        transform.DOPunchScale(baseScale * 0.14f, 0.16f, 6, 0.6f).SetLink(gameObject).OnComplete(() =>
+        {
+            if (this != null && !isDead)
+            {
+                idleTween = transform.DOScale(new Vector3(baseScale.x * 1.04f, baseScale.y * 0.96f, baseScale.z), 1.0f)
+                    .SetLoops(-1, LoopType.Yoyo)
+                    .SetEase(Ease.InOutSine)
+                    .SetLink(gameObject);
+            }
+        });
+    }
+
     public void AddShield(float amount)
     {
-        // Shield logic here (future implementation)
+        if (isDead || amount <= 0f) return;
+        currentShield += amount;
+
+        if (healthUI != null)
+        {
+            healthUI.UpdateHealth(health, currentShield);
+        }
+        UpdateBossHUDIfActive(false);
+
+        if (DiceVFXManager.Instance != null)
+        {
+            DiceVFXManager.Instance.SpawnFloatingTextAt(
+                transform.position + new Vector3(0f, 0.55f, 0f),
+                $"+{NumberFormatter.FormatHP(amount)} SHIELD",
+                new Color(0.4f, 0.88f, 1f),
+                28
+            );
+        }
+
         TriggerTraits(EnemyEventTrigger.OnShielded);
     }
 
     public void AddBuff()
     {
-        // Buff logic here (future implementation)
+        if (isDead) return;
         TriggerTraits(EnemyEventTrigger.OnBuffed);
+    }
+
+    private void UpdateBossHUDIfActive(bool showImmune)
+    {
+        if (enemyData != null && (enemyData.enemyType == EnemyType.Boss || enemyData.enemyType == EnemyType.Elite))
+        {
+            BossHealthBarUI bossUI = FindAnyObjectByType<BossHealthBarUI>(FindObjectsInactive.Include);
+            if (bossUI != null)
+            {
+                if (showImmune) bossUI.ShowImmune();
+                else bossUI.UpdateHealth(health);
+            }
+        }
     }
 
     public int coinDropAmount = 10;
 
     public void Die()
     {
+        if (isDead) return;
         isDead = true;
+
+        idleTween?.Kill();
+        transform.DOKill();
+        if (spriteRenderer != null) spriteRenderer.DOKill();
         
         // Trigger OnDeath traits BEFORE cleanup
         TriggerTraits(EnemyEventTrigger.OnDeath);
 
-        if (enemyData != null && enemyData.enemyType == EnemyType.Boss)
+        if (enemyData != null && (enemyData.enemyType == EnemyType.Boss || enemyData.enemyType == EnemyType.Elite))
         {
-             BossHealthBarUI bossUI = FindFirstObjectByType<BossHealthBarUI>(FindObjectsInactive.Include);
-             if (bossUI == null) bossUI = FindFirstObjectByType<BossHealthBarUI>(FindObjectsInactive.Include);
-             
-             if (bossUI != null) bossUI.Hide();
+            BossHealthBarUI bossUI = FindAnyObjectByType<BossHealthBarUI>(FindObjectsInactive.Include);
+            if (bossUI != null) bossUI.Hide();
         }
         
         GameEvents.RaiseEnemyKilled();
@@ -318,14 +452,16 @@ public class Enemy : MonoBehaviour
             }
         }
         
+        // Unregister BEFORE notifying spawner so activeEnemies.Count is accurate for wave progress
+        EnemySpawner.UnregisterEnemy(this);
+
         // Notify spawner for wave progress
-        EnemySpawner spawner = FindFirstObjectByType<EnemySpawner>();
+        EnemySpawner spawner = FindAnyObjectByType<EnemySpawner>();
         if (spawner != null)
         {
             spawner.OnEnemyKilled();
         }
         
-        EnemySpawner.UnregisterEnemy(this);
         Destroy(gameObject);
     }
 
@@ -343,7 +479,6 @@ public class Enemy : MonoBehaviour
 
     void SpawnLootPickup(LootDrop drop)
     {
-        // Spawn loot at enemy position with slight randomization
         Vector3 spawnPos = transform.position + new Vector3(
             Random.Range(-0.5f, 0.5f),
             Random.Range(-0.5f, 0.5f),
@@ -355,14 +490,12 @@ public class Enemy : MonoBehaviour
 
         if (drop.prefab != null)
         {
-            // Use specific prefab
             lootObj = Instantiate(drop.prefab, spawnPos, Quaternion.identity);
             pickup = lootObj.GetComponent<LootPickup>();
             if (pickup == null) pickup = lootObj.AddComponent<LootPickup>();
         }
         else
         {
-            // Create default placeholder
             lootObj = new GameObject($"Loot_{drop.type}");
             lootObj.transform.position = spawnPos;
             pickup = lootObj.AddComponent<LootPickup>();
@@ -376,14 +509,40 @@ public class Enemy : MonoBehaviour
         if (enemyData == null) return;
 
         var traits = enemyData.GetTraitsForEvent(trigger);
+        if (traits == null || traits.Count == 0) return;
+
+        BossHealthBarUI bossUI = null;
+        if (enemyData.enemyType == EnemyType.Boss || enemyData.enemyType == EnemyType.Elite)
+        {
+            bossUI = FindAnyObjectByType<BossHealthBarUI>(FindObjectsInactive.Include);
+        }
+
         foreach (var trait in traits)
         {
-            trait.ExecuteEffect(this);
+            if (trait != null)
+            {
+                trait.ExecuteEffect(this);
+                if (healthUI != null) healthUI.PulseTraitBadge(trait);
+                if (bossUI != null) bossUI.NotifyTraitTriggered(trait);
+
+                // Show trait callout on major threshold/spawn triggers
+                if (trigger != EnemyEventTrigger.OnAttack && DiceVFXManager.Instance != null)
+                {
+                    DiceVFXManager.Instance.SpawnFloatingTextAt(
+                        transform.position + new Vector3(0f, 0.85f, 0f),
+                        $"{trait.traitName.ToUpper()}!",
+                        new Color(1f, 0.82f, 0.28f),
+                        30
+                    );
+                }
+            }
         }
     }
 
     void Update()
     {
+        if (isDead) return;
+
         timer += Time.deltaTime;
 
         if (timer >= fireInterval)
@@ -402,7 +561,7 @@ public class Enemy : MonoBehaviour
         // Trigger OnAttack traits
         TriggerTraits(EnemyEventTrigger.OnAttack);
 
-        Vector3 spawnPos = transform.position + Vector3.down * 1.0f; 
+        Vector3 spawnPos = transform.position + Vector3.down * 0.85f; 
         
         string poolTag = projectilePrefab.name;
         GameObject projectile = ObjectPooler.Instance.SpawnFromPool(poolTag, spawnPos, Quaternion.identity);
@@ -423,5 +582,12 @@ public class Enemy : MonoBehaviour
                 proj.validToDamage = true;
             }
         }
+    }
+
+    private void OnDestroy()
+    {
+        idleTween?.Kill();
+        transform.DOKill();
+        if (spriteRenderer != null) spriteRenderer.DOKill();
     }
 }

@@ -26,7 +26,7 @@ public class BossUISetupTool : EditorWindow
     static void CreateBossHealthBarUI()
     {
         // Find or create Canvas
-        Canvas canvas = FindFirstObjectByType<Canvas>();
+        Canvas canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null)
         {
             GameObject canvasObj = new GameObject("Canvas");

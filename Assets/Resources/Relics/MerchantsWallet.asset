@@ -14,14 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RelicData
   relicName: Merchant's Wallet
   description: Gain +10 Gold on combat start.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: e500000561e9e8a4aa7aaf733713b905, type: 3}
   rarity: 0
   cost: 75
-  trigger: 1
-  effect: 2
-  baseValue: 10
-  valuePerLevel: 5
-  targetDiceData: {fileID: 0}
-  maxLevel: 5
-  currentLevel: 1
-  upgradeIcons: []
+  effectType: 2
+  effectValue: 10

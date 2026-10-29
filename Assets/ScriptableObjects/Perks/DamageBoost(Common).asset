@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StatBoostPerk
   perkName: Damage Boost (Common)
   description: Increases damage by 10%
-  icon: {fileID: 0}
+  icon: {fileID: -4157190169496454171, guid: 30999855b82c09047ab2d990ad69a3cf, type: 3}
   rarity: 0
   damageMultiplier: 0.1
   fireRateMultiplier: 0

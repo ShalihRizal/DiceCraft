@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using DG.Tweening;
 
 public class TooltipManager : MonoBehaviour
 {
@@ -30,9 +31,17 @@ public class TooltipManager : MonoBehaviour
         EnsureTooltipInstance();
         if (tooltipInstance == null) return;
 
-        SetTooltipPosition(worldPosition);
         tooltipInstance.SetInfo(dice);
-        tooltipInstance.gameObject.SetActive(true);
+        ActivateAndPositionTooltip(worldPosition);
+    }
+
+    public void ShowTooltip(RuntimeDiceData runtimeData, Vector3 worldPosition)
+    {
+        EnsureTooltipInstance();
+        if (tooltipInstance == null) return;
+
+        tooltipInstance.SetInfo(runtimeData);
+        ActivateAndPositionTooltip(worldPosition);
     }
 
     public void ShowTooltip(DiceData data, Vector3 worldPosition)
@@ -40,9 +49,26 @@ public class TooltipManager : MonoBehaviour
         EnsureTooltipInstance();
         if (tooltipInstance == null) return;
 
-        SetTooltipPosition(worldPosition);
         tooltipInstance.SetInfo(data);
-        tooltipInstance.gameObject.SetActive(true);
+        ActivateAndPositionTooltip(worldPosition);
+    }
+
+    public void ShowUpgradePreview(DiceData data, int currentLevel, RuntimeDiceData currentRuntime, Dice targetDice, Vector3 worldPosition)
+    {
+        EnsureTooltipInstance();
+        if (tooltipInstance == null) return;
+
+        tooltipInstance.SetUpgradePreview(data, currentLevel, currentRuntime, targetDice);
+        ActivateAndPositionTooltip(worldPosition);
+    }
+
+    public void ShowJokerSwapPreview(Dice targetDice, Vector3 worldPosition)
+    {
+        EnsureTooltipInstance();
+        if (tooltipInstance == null) return;
+
+        tooltipInstance.SetJokerSwapPreview(targetDice);
+        ActivateAndPositionTooltip(worldPosition);
     }
 
     public void ShowTooltip(RelicData relic, Vector3 worldPosition)
@@ -50,7 +76,6 @@ public class TooltipManager : MonoBehaviour
         EnsureTooltipInstance();
         if (tooltipInstance == null) return;
 
-        SetTooltipPosition(worldPosition);
         tooltipInstance.SetInfo(relic);
         
         // Ensure the tooltip text is updated with the dynamic description
@@ -60,7 +85,7 @@ public class TooltipManager : MonoBehaviour
             tooltipInstance.passiveDescText.gameObject.SetActive(true);
         }
         
-        tooltipInstance.gameObject.SetActive(true);
+        ActivateAndPositionTooltip(worldPosition);
     }
 
     public void ShowTooltip(Enemy enemy, Vector3 worldPosition)
@@ -69,65 +94,72 @@ public class TooltipManager : MonoBehaviour
 
         EnsureTooltipInstance();
         if (tooltipInstance == null) return;
-
-        SetTooltipPosition(worldPosition);
         
         EnemyData data = enemy.enemyData;
+        Color typeCol = GetEnemyTypeColor(data.enemyType);
+        tooltipInstance.SetBorderColor(typeCol);
 
         // Show enemy name with type color and level
         if (tooltipInstance.nameText != null)
         {
             string typeBadge = data.enemyType switch
             {
-                EnemyType.Elite => "[ELITE]",
-                EnemyType.Boss => "[BOSS]",
+                EnemyType.Elite => " <color=#FFD700>[ELITE]</color>",
+                EnemyType.Boss => " <color=#FF4D4D>[BOSS]</color>",
                 _ => ""
             };
             
             string levelText = "";
             if (DifficultyManager.Instance != null)
             {
-                levelText = $" {DifficultyManager.Instance.GetLevelDisplay()}";
+                levelText = $" <size=13><color=#AACCEE>({DifficultyManager.Instance.GetLevelDisplay()})</color></size>";
             }
             
-            tooltipInstance.nameText.text = $"{data.enemyName} {typeBadge}{levelText}";
-            tooltipInstance.nameText.color = GetEnemyTypeColor(data.enemyType);
+            tooltipInstance.nameText.text = $"{data.enemyName}{typeBadge}{levelText}";
+            tooltipInstance.nameText.color = typeCol;
         }
 
-        // Show HP (current, not base)
+        // Show HP & Shield (current and scaled max, formatted with NumberFormatter)
         if (tooltipInstance.fireRateText != null)
         {
-            float maxHP = enemy.enemyData.maxHealth;
-            if (DifficultyManager.Instance != null)
+            float maxHP = enemy.MaxHealth > 0f ? enemy.MaxHealth : enemy.enemyData.maxHealth;
+            if (enemy.MaxHealth <= 0f && DifficultyManager.Instance != null)
             {
                 maxHP = DifficultyManager.Instance.GetScaledHP(maxHP, data.enemyType);
             }
+
+            string hpLine = $"HP: <b>{NumberFormatter.FormatHP(enemy.health, maxHP)}</b>";
+            if (enemy.currentShield > 0f)
+            {
+                hpLine += $"   <color=#55CCFF>Shield: <b>{NumberFormatter.FormatNumber(enemy.currentShield)}</b></color>";
+            }
+            if (enemy.IsCurrentlyImmune())
+            {
+                hpLine += "   <color=#FFD700><b>[IMMUNE]</b></color>";
+            }
             
-            tooltipInstance.fireRateText.text = $"HP: {Mathf.CeilToInt(enemy.health)} / {Mathf.CeilToInt(maxHP)}";
+            tooltipInstance.fireRateText.text = hpLine;
+            tooltipInstance.fireRateText.color = Color.white;
             tooltipInstance.fireRateText.gameObject.SetActive(true);
         }
 
-        // Show Damage (actual scaled value)
+        // Show Damage (actual scaled value, formatted with NumberFormatter)
         if (tooltipInstance.damageText != null)
         {
-            // Use the enemy's actual damage (already scaled)
             float damage = enemy.projectileDamage;
             
-            tooltipInstance.damageText.text = $"Damage: {Mathf.RoundToInt(damage)}";
-            tooltipInstance.damageText.color = Color.red;
+            tooltipInstance.damageText.text = $"Attack Damage: <b>{NumberFormatter.FormatNumber(damage)}</b>";
+            tooltipInstance.damageText.color = new Color(1f, 0.45f, 0.45f);
             tooltipInstance.damageText.gameObject.SetActive(true);
         }
 
         // Show Attack Speed
         if (tooltipInstance.sidesText != null)
         {
-            float interval = data.attackInterval;
-            if (DifficultyManager.Instance != null)
-            {
-                interval = DifficultyManager.Instance.GetScaledAttackInterval(interval);
-            }
+            float interval = enemy.fireInterval > 0f ? enemy.fireInterval : data.attackInterval;
             
-            tooltipInstance.sidesText.text = $"Attack Speed: {interval:F2}s";
+            tooltipInstance.sidesText.text = $"Attack Interval: <b>{interval:F2}s</b>";
+            tooltipInstance.sidesText.color = new Color(0.82f, 0.88f, 0.96f);
             tooltipInstance.sidesText.gameObject.SetActive(true);
         }
 
@@ -136,7 +168,8 @@ public class TooltipManager : MonoBehaviour
         {
             if (data.traits != null && data.traits.Count > 0)
             {
-                tooltipInstance.passiveNameText.text = "Traits:";
+                tooltipInstance.passiveNameText.text = "Active Enemy Traits:";
+                tooltipInstance.passiveNameText.color = new Color(1f, 0.85f, 0.3f);
                 tooltipInstance.passiveNameText.gameObject.SetActive(true);
 
                 string traitList = "";
@@ -144,7 +177,7 @@ public class TooltipManager : MonoBehaviour
                 {
                     if (trait != null)
                     {
-                        traitList += $"• {trait.traitName}: {trait.GetDescription()}\n";
+                        traitList += $"- <color=#FFE066><b>{trait.traitName}</b></color>: {trait.GetDescription()}\n";
                     }
                 }
                 
@@ -158,7 +191,7 @@ public class TooltipManager : MonoBehaviour
             }
         }
 
-        tooltipInstance.gameObject.SetActive(true);
+        ActivateAndPositionTooltip(worldPosition);
     }
     
     public void ShowTooltip(EnemyTrait trait, Vector3 worldPosition)
@@ -243,11 +276,9 @@ public class TooltipManager : MonoBehaviour
         EnsureTooltipInstance();
         if (tooltipInstance == null) return;
 
-        // Use DiceTooltip's name/description fields for now
-        // Or create a separate MapNodeTooltip instance
         SetTooltipPosition(worldPosition);
         
-        // Temporary: Show basic info using dice tooltip
+        // Show basic info using dice tooltip
         if (tooltipInstance.nameText != null)
         {
             tooltipInstance.nameText.text = GetNodeTypeName(node.nodeType);
@@ -309,7 +340,7 @@ public class TooltipManager : MonoBehaviour
             GameObject canvas = GameObject.Find("Canvas");
             if (canvas == null)
             {
-                canvas = FindFirstObjectByType<Canvas>()?.gameObject;
+                canvas = FindAnyObjectByType<Canvas>()?.gameObject;
             }
 
             if (canvas == null)
@@ -336,7 +367,28 @@ public class TooltipManager : MonoBehaviour
         }
     }
 
-    public Vector2 tooltipOffset = new Vector2(50, 50);
+    public Vector2 tooltipOffset = new Vector2(28, 28);
+
+    private void ActivateAndPositionTooltip(Vector3 worldPosition)
+    {
+        if (tooltipInstance == null) return;
+        bool wasActive = tooltipInstance.gameObject.activeSelf;
+        tooltipInstance.gameObject.SetActive(true);
+
+        if (tooltipInstance.rectTransform != null)
+        {
+            UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(tooltipInstance.rectTransform);
+        }
+
+        SetTooltipPosition(worldPosition);
+
+        if (!wasActive)
+        {
+            DG.Tweening.DOTween.Kill(tooltipInstance.transform);
+            tooltipInstance.transform.localScale = Vector3.one * 0.92f;
+            tooltipInstance.transform.DOScale(Vector3.one, 0.12f).SetEase(DG.Tweening.Ease.OutBack).SetUpdate(true).SetLink(tooltipInstance.gameObject);
+        }
+    }
 
     private void SetTooltipPosition(Vector3 worldPosition)
     {
@@ -345,48 +397,12 @@ public class TooltipManager : MonoBehaviour
 
         Vector3 mousePos = Input.mousePosition;
         
-        // 🧠 Smart Pivot: Flip offset based on screen position
-        Vector2 pivot = new Vector2(0, 1); // Default: Top-Left pivot (so tooltip extends Down-Right)
-        Vector2 finalOffset = tooltipOffset;
-
-        // If on right side of screen, flip to Left
-        if (mousePos.x > Screen.width * 0.7f)
-        {
-            finalOffset.x = -tooltipOffset.x;
-            pivot.x = 1; // Pivot Top-Right (extends Down-Left)
-        }
-
-        // If on bottom side of screen, flip to Up
-        if (mousePos.y < Screen.height * 0.3f)
-        {
-            finalOffset.y = -tooltipOffset.y; // Wait, if pivot is Bottom, we want it to extend Up.
-            // Let's just adjust pivot and offset direction.
-            // Standard: Pivot (0, 1) -> Top Left. Tooltip body is below and right of pivot.
-            // We want tooltip to be offset from mouse.
-            
-            // Actually, simpler approach:
-            // Just move the position.
-            // If right side, move left.
-            // If bottom side, move up.
-        }
-        
-        // Let's stick to modifying position and pivot.
         RectTransform rect = tooltipInstance.rectTransform;
-        
-        // Determine Pivot based on quadrant
-        // Top-Left Quadrant -> Pivot (0, 1) [Top-Left] -> Tooltip goes Right-Down
-        // Top-Right Quadrant -> Pivot (1, 1) [Top-Right] -> Tooltip goes Left-Down
-        // Bottom-Left Quadrant -> Pivot (0, 0) [Bottom-Left] -> Tooltip goes Right-Up
-        // Bottom-Right Quadrant -> Pivot (1, 0) [Bottom-Right] -> Tooltip goes Left-Up
         
         float pivotX = (mousePos.x > Screen.width / 2) ? 1 : 0;
         float pivotY = (mousePos.y < Screen.height / 2) ? 0 : 1;
         
         rect.pivot = new Vector2(pivotX, pivotY);
-        
-        // Adjust offset direction based on pivot
-        // If Pivot X is 1 (Right), we want offset to be negative (Left)
-        // If Pivot Y is 0 (Bottom), we want offset to be positive (Up)
         
         float offsetX = (pivotX == 1) ? -tooltipOffset.x : tooltipOffset.x;
         float offsetY = (pivotY == 0) ? tooltipOffset.y : -tooltipOffset.y;
@@ -404,7 +420,6 @@ public class TooltipManager : MonoBehaviour
             tooltipInstance.transform.localPosition = localPoint;
             tooltipInstance.transform.SetAsLastSibling();
             
-            // Clamp is less needed with smart pivot, but still good for edges
             ClampToParent(rect, parentRect);
         }
     }
@@ -412,20 +427,12 @@ public class TooltipManager : MonoBehaviour
     private void ClampToParent(RectTransform tooltip, RectTransform parent)
     {
         Vector3 pos = tooltip.localPosition;
-        
-        float tooltipWidth = tooltip.rect.width * tooltip.lossyScale.x; // Approximate
-        float tooltipHeight = tooltip.rect.height * tooltip.lossyScale.y;
 
-        // Better: Use local bounds
         Vector3 minPosition = parent.rect.min - tooltip.rect.min;
         Vector3 maxPosition = parent.rect.max - tooltip.rect.max;
 
         pos.x = Mathf.Clamp(pos.x, minPosition.x, maxPosition.x);
         pos.y = Mathf.Clamp(pos.y, minPosition.y, maxPosition.y);
-
-        // Simple screen clamp fallback if parent is screen-sized
-        // (This is a simplification, robust clamping is complex with pivots/anchors)
-        // For now, let's just ensure it doesn't go off screen if parent is the canvas.
         
         tooltip.localPosition = pos;
     }

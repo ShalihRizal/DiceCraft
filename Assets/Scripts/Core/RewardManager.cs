@@ -16,13 +16,13 @@ public class RewardManager : MonoBehaviour
         
         if (rewardUI == null)
         {
-            rewardUI = FindFirstObjectByType<RewardUI>(FindObjectsInactive.Include);
+            rewardUI = FindAnyObjectByType<RewardUI>(FindObjectsInactive.Include);
         }
 
         // Auto-find DicePool
         if (dicePool == null)
         {
-            var spawner = FindFirstObjectByType<DiceSpawner>();
+            var spawner = FindAnyObjectByType<DiceSpawner>();
             if (spawner != null) dicePool = spawner.dicePool;
         }
 
@@ -53,7 +53,6 @@ public class RewardManager : MonoBehaviour
     [Header("Databases")]
     public DicePool dicePool;
     public List<PerkData> allPerks;
-    // public List<RelicData> allRelics; // Access via RelicManager or assign here
 
     [Header("UI Reference")]
     public RewardUI rewardUI;
@@ -66,89 +65,117 @@ public class RewardManager : MonoBehaviour
 
     public void GenerateRewards(RewardType type)
     {
-        Debug.Log($"🎁 RewardManager.GenerateRewards() called. Setting IsRewardPhaseActive = true");
-        
-        // 🔥 Force hide any active tooltips from combat
+        ContentExpansionManager.Instance?.EnsureAllContentRegistered();
+
         if (TooltipManager.Instance != null)
         {
             TooltipManager.Instance.HideTooltip();
-            Debug.Log("🚫 Forced tooltip hide at reward phase start");
         }
         
         if (GameManager.Instance != null)
         {
             GameManager.Instance.IsRewardPhaseActive = true;
-            Debug.Log($"✅ GameManager.Instance.IsRewardPhaseActive set to: {GameManager.Instance.IsRewardPhaseActive}");
-        }
-        else
-        {
-            Debug.LogError("❌ GameManager.Instance is NULL in GenerateRewards()!");
         }
         
         currentRewardType = type;
         List<RewardOption> options = new List<RewardOption>();
 
-        for (int i = 0; i < 3; i++)
+        if (type == RewardType.Dice)
         {
-            RewardOption option = new RewardOption();
-            option.type = type;
-            bool isValid = false;
+            HashSet<DiceData> pickedDice = new HashSet<DiceData>();
+            for (int i = 0; i < 3; i++)
+            {
+                if (dicePool == null) break;
+                DiceData chosen = null;
+                for (int attempt = 0; attempt < 10; attempt++)
+                {
+                    var candidate = dicePool.GetRandomDice();
+                    if (candidate != null && (!pickedDice.Contains(candidate) || attempt == 9))
+                    {
+                        chosen = candidate;
+                        break;
+                    }
+                }
+                if (chosen == null) continue;
+                pickedDice.Add(chosen);
 
-            if (type == RewardType.Dice)
-            {
-                if (dicePool != null)
+                RewardOption option = new RewardOption
                 {
-                    option.dice = dicePool.GetRandomDice();
-                    if (option.dice != null)
-                    {
-                        option.description = option.dice.diceName;
-                        
-                        // Get icon from upgradeSprites or prefab
-                        if (option.dice.upgradeSprites != null && option.dice.upgradeSprites.Length > 0)
-                        {
-                            option.icon = option.dice.upgradeSprites[0];
-                        }
-                        else if (option.dice.prefab != null)
-                        {
-                            SpriteRenderer sr = option.dice.prefab.GetComponent<SpriteRenderer>();
-                            if (sr != null) option.icon = sr.sprite;
-                        }
-                        
-                        isValid = true;
-                    }
-                }
-            }
-            else if (type == RewardType.Relic)
-            {
-                if (ShopManager.Instance != null && ShopManager.Instance.relicPool != null && ShopManager.Instance.relicPool.Count > 0)
+                    type = RewardType.Dice,
+                    dice = chosen,
+                    description = $"<color=#FFD700>[{chosen.rarity}]</color>\n{(!string.IsNullOrEmpty(chosen.description) ? chosen.description : "Rolls to attack enemies.")}"
+                };
+
+                if (chosen.upgradeSprites != null && chosen.upgradeSprites.Length > 0)
                 {
-                    var pool = ShopManager.Instance.relicPool;
-                    option.relic = pool[Random.Range(0, pool.Count)];
-                    if (option.relic != null)
-                    {
-                        option.description = option.relic.relicName;
-                        option.icon = option.relic.icon;
-                        isValid = true;
-                    }
+                    option.icon = chosen.upgradeSprites[0];
                 }
-            }
-            else if (type == RewardType.Skill)
-            {
-                if (allPerks != null && allPerks.Count > 0)
+                else if (chosen.prefab != null)
                 {
-                    option.perk = allPerks[Random.Range(0, allPerks.Count)];
-                    if (option.perk != null)
-                    {
-                        option.description = option.perk.perkName;
-                        option.icon = option.perk.icon;
-                        isValid = true;
-                    }
+                    SpriteRenderer sr = chosen.prefab.GetComponent<SpriteRenderer>();
+                    if (sr != null) option.icon = sr.sprite;
                 }
-            }
-            
-            if (isValid)
-            {
+
                 options.Add(option);
+            }
+        }
+        else if (type == RewardType.Relic)
+        {
+            List<RelicData> pool = ContentExpansionManager.Instance != null
+                ? ContentExpansionManager.Instance.GetCombinedRelicPool()
+                : new List<RelicData>(Resources.LoadAll<RelicData>("Relics"));
+
+            if (pool.Count == 0 && ShopManager.Instance != null && ShopManager.Instance.relicPool != null)
+            {
+                pool.AddRange(ShopManager.Instance.relicPool);
+            }
+
+            List<RelicData> fullBackup = new List<RelicData>(pool);
+
+            // Filter out nulls and already owned relics
+            pool.RemoveAll(r => r == null || (RelicManager.Instance != null && RelicManager.Instance.collectedRelics.Contains(r)));
+
+            // Fallback if player owns all relics
+            if (pool.Count == 0)
+            {
+                pool.AddRange(fullBackup);
+                pool.RemoveAll(r => r == null);
+            }
+
+            for (int i = 0; i < 3 && pool.Count > 0; i++)
+            {
+                int idx = Random.Range(0, pool.Count);
+                RelicData chosen = pool[idx];
+                pool.RemoveAt(idx);
+
+                options.Add(new RewardOption
+                {
+                    type = RewardType.Relic,
+                    relic = chosen,
+                    description = $"<color=#FFD700>[{chosen.rarity}]</color>\n{chosen.GetDescription()}",
+                    icon = chosen.icon
+                });
+            }
+        }
+        else if (type == RewardType.Skill)
+        {
+            List<PerkData> pool = new List<PerkData>();
+            if (allPerks != null) pool.AddRange(allPerks);
+            pool.RemoveAll(p => p == null);
+
+            for (int i = 0; i < 3 && pool.Count > 0; i++)
+            {
+                int idx = Random.Range(0, pool.Count);
+                PerkData chosen = pool[idx];
+                pool.RemoveAt(idx);
+
+                options.Add(new RewardOption
+                {
+                    type = RewardType.Skill,
+                    perk = chosen,
+                    description = $"<color=#FFD700>[{chosen.rarity}]</color>\n{(!string.IsNullOrEmpty(chosen.description) ? chosen.description : chosen.perkName)}",
+                    icon = chosen.icon
+                });
             }
         }
 
@@ -160,49 +187,34 @@ public class RewardManager : MonoBehaviour
 
     public void SelectReward(RewardOption option)
     {
-        Debug.Log($"SelectReward called. Type: {option.type}");
-        
-        if (option.type == RewardType.Dice)
+        if (option == null) return;
+
+        if (option.type == RewardType.Dice && option.dice != null)
         {
-            Debug.Log($"Attempting to add dice to inventory: {option.dice?.diceName}");
-            if (InventoryManager.Instance != null)
+            bool placed = false;
+            var spawner = FindAnyObjectByType<DiceSpawner>();
+            if (spawner != null)
             {
-                bool success = InventoryManager.Instance.AddDice(option.dice);
-                if (success) Debug.Log("Dice added to inventory successfully.");
-                else Debug.LogWarning("Failed to add dice to inventory (Full?).");
+                Dice d = spawner.TrySpawnSpecificDice(option.dice);
+                if (d != null) placed = true;
             }
-            else
+            if (!placed && InventoryManager.Instance != null)
             {
-                Debug.LogError("InventoryManager not found! Fallback to Spawner.");
-                // Fallback to spawning on board if no inventory
-                var spawner = FindFirstObjectByType<DiceSpawner>();
-                if (spawner != null) spawner.TrySpawnSpecificDice(option.dice);
+                placed = InventoryManager.Instance.AddDice(option.dice);
             }
         }
-        else if (option.type == RewardType.Relic)
+        else if (option.type == RewardType.Relic && option.relic != null)
         {
-            Debug.Log($"Adding relic: {option.relic?.relicName}");
             if (RelicManager.Instance == null)
             {
-                Debug.LogWarning("RelicManager instance not found. Creating one dynamically.");
                 GameObject go = new GameObject("RelicManager");
                 go.AddComponent<RelicManager>();
             }
-            
-            if (RelicManager.Instance != null) 
-            {
-                RelicManager.Instance.AddRelic(option.relic);
-            }
-            else
-            {
-                Debug.LogError("Failed to create RelicManager!");
-            }
+            RelicManager.Instance?.AddRelic(option.relic);
         }
-        else if (option.type == RewardType.Skill)
+        else if (option.type == RewardType.Skill && option.perk != null)
         {
-            Debug.Log($"Applying perk: {option.perk?.perkName}");
-            if (option.perk != null) option.perk.Apply();
-            else Debug.LogError("Perk data is null!");
+            option.perk.Apply();
         }
 
         CloseRewards();
@@ -219,7 +231,7 @@ public class RewardManager : MonoBehaviour
 
     public void RerollRewards()
     {
-        if (PlayerCurrency.Instance.SpendGold(rerollCost))
+        if (PlayerCurrency.Instance != null && PlayerCurrency.Instance.SpendGold(rerollCost))
         {
             GenerateRewards(currentRewardType);
         }
@@ -227,14 +239,15 @@ public class RewardManager : MonoBehaviour
 
     private void CloseRewards()
     {
-        Debug.Log($"🔚 RewardManager.CloseRewards() called. Setting IsRewardPhaseActive = false");
         if (GameManager.Instance != null)
         {
             GameManager.Instance.IsRewardPhaseActive = false;
-            Debug.Log($"✅ GameManager.Instance.IsRewardPhaseActive set to: {GameManager.Instance.IsRewardPhaseActive}");
         }
 
         if (rewardUI != null) rewardUI.Hide();
-        GameManager.Instance.FinishCombatPhase();
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.FinishCombatPhase();
+        }
     }
 }

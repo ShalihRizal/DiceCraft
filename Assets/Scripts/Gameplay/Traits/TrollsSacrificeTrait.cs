@@ -4,9 +4,9 @@ using UnityEngine;
 public class TrollsSacrificeTrait : EnemyTrait
 {
     [Header("Sacrifice Settings")]
-    public GameObject pawnPrefab; // Troll's Pawn Prefab
+    public GameObject pawnPrefab;
     public int pawnCount = 2;
-    public float spawnRadius = 2f;
+    public float spawnRadius = 2.2f;
 
     public override void ExecuteEffect(Enemy owner)
     {
@@ -16,62 +16,43 @@ public class TrollsSacrificeTrait : EnemyTrait
             return;
         }
 
+        Sprite minionSprite = Resources.Load<Sprite>("Sprites/Enemies/Enemy_Minion");
+
         int successSpawns = 0;
         for (int i = 0; i < pawnCount; i++)
         {
-            Vector3 spawnPos = owner.transform.position + new Vector3(
-                Random.Range(-spawnRadius, spawnRadius),
-                Random.Range(-spawnRadius, spawnRadius),
+            float xOffset = (i == 0 ? -1f : 1f) * Random.Range(1.4f, spawnRadius);
+            Vector3 spawnPos = new Vector3(
+                Mathf.Clamp(owner.transform.position.x + xOffset, -6.5f, 6.5f),
+                Mathf.Clamp(owner.transform.position.y - Random.Range(0.4f, 0.9f), 2.6f, 4.2f),
                 0f
             );
 
             GameObject minionGO = Instantiate(pawnPrefab, spawnPos, Quaternion.identity);
-            
-            // Ensure minion is properly registered logic-wise
             Enemy minionEnemy = minionGO.GetComponent<Enemy>();
             if (minionEnemy != null)
             {
-                // Assign Data if missing!
-                if (minionEnemy.enemyData == null)
-                {
-                    EnemySpawner spawner = FindFirstObjectByType<EnemySpawner>();
-                    if (spawner != null && spawner.randomEnemyPool.Count > 0)
-                    {
-                        // Find a "Normal" enemy data to assign
-                        var normalEnemies = spawner.randomEnemyPool.FindAll(e => e.enemyType == EnemyType.Normal);
-                        if (normalEnemies.Count > 0)
-                        {
-                            // Clone the data so we can modify stats without affecting the asset
-                            EnemyData cloneData = Instantiate(normalEnemies[Random.Range(0, normalEnemies.Count)]);
-                            
-                            // Scale HP to 30% of the Boss's CURRENT Max Health
-                            cloneData.maxHealth = owner.MaxHealth * 0.3f;
-                            
-                            // Optional: Scale damage too if needed? User only asked for Health.
-                            
-                            minionEnemy.enemyData = cloneData;
-                        }
-                        else
-                        {
-                            // Fallback to any
-                             EnemyData cloneData = Instantiate(spawner.randomEnemyPool[0]);
-                             cloneData.maxHealth = owner.MaxHealth * 0.3f;
-                             minionEnemy.enemyData = cloneData;
-                        }
-                    }
-                }
-                // Fallback: If minion has no Health Bar assigned, try to find one
+                minionEnemy.isPreScaled = true;
+                minionEnemy.isMinion = true;
+
+                EnemyData cloneData = ScriptableObject.CreateInstance<EnemyData>();
+                cloneData.enemyName = "Sacrificial Pawn";
+                cloneData.enemyType = EnemyType.Normal;
+                cloneData.maxHealth = Mathf.Max(25f, Mathf.Round(owner.MaxHealth * 0.22f));
+                cloneData.damage = Mathf.Max(2f, Mathf.Round(owner.projectileDamage * 0.5f));
+                cloneData.attackInterval = 2.0f;
+                cloneData.icon = minionSprite;
+                minionEnemy.enemyData = cloneData;
+
                 if (minionEnemy.healthBarPrefab == null)
                 {
-                    // 1. Try copying from Owner (if owner has one)
                     if (owner.healthBarPrefab != null)
                     {
                         minionEnemy.healthBarPrefab = owner.healthBarPrefab;
                     }
-                    // 2. Try getting from Spawner's default enemy
                     else
                     {
-                        EnemySpawner spawner = FindFirstObjectByType<EnemySpawner>();
+                        EnemySpawner spawner = FindAnyObjectByType<EnemySpawner>();
                         if (spawner != null && spawner.enemyPrefab != null)
                         {
                             Enemy defaultEnemy = spawner.enemyPrefab.GetComponent<Enemy>();
@@ -83,10 +64,7 @@ public class TrollsSacrificeTrait : EnemyTrait
                     }
                 }
 
-                // Register with spawner for Wave logic
                 EnemySpawner.RegisterEnemy(minionEnemy);
-                
-                // LINK TO OWNER FOR IMMUNITY
                 owner.RegisterLinkedMinion(minionEnemy);
                 successSpawns++;
             }
@@ -94,7 +72,7 @@ public class TrollsSacrificeTrait : EnemyTrait
 
         if (successSpawns > 0)
         {
-             Debug.Log($"{owner.name} activated Troll's Sacrifice! IMMUNE until pawns perform the ultimate sacrifice.");
+            Debug.Log($"{owner.name} activated Troll's Sacrifice! IMMUNE until pawns are defeated.");
         }
     }
 }

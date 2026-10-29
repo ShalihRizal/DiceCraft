@@ -52,7 +52,7 @@ public class DebugPlayerSetup : MonoBehaviour
             {
                 // We can't easily peek into the Queue without dequeuing, but we can check the pool config list if available
                 // Or just check the first active projectile in scene
-                Projectile activeProj = FindFirstObjectByType<Projectile>();
+                Projectile activeProj = FindAnyObjectByType<Projectile>();
                 if (activeProj != null)
                 {
                     Debug.Log($"--- Checking Active Projectile: {activeProj.name} ---");

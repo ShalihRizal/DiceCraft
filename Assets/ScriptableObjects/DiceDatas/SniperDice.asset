@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 962024c87ef79754ea5e461155d2e44f, type: 3}
+  m_Name: SniperDice
+  m_EditorClassIdentifier: Assembly-CSharp::DiceData
+  diceName: Sniper Dice
+  description: High-damage precision shots (+25% Crit, +40% damage to targets below 50% HP).
+  upgradeSprites:
+  - {fileID: 21300000, guid: d400000161e9e8a4aa7aaf733713b901, type: 3}
+  - {fileID: 21300000, guid: d400000261e9e8a4aa7aaf733713b902, type: 3}
+  - {fileID: 21300000, guid: d400000361e9e8a4aa7aaf733713b903, type: 3}
+  - {fileID: 21300000, guid: d400000461e9e8a4aa7aaf733713b904, type: 3}
+  - {fileID: 21300000, guid: d400000561e9e8a4aa7aaf733713b905, type: 3}
+  - {fileID: 21300000, guid: d400000661e9e8a4aa7aaf733713b906, type: 3}
+  - {fileID: 21300000, guid: d400000761e9e8a4aa7aaf733713b907, type: 3}
+  prefab: {fileID: 4223228544291816483, guid: 728903fb0cdc97d45a43400c42dd604b, type: 3}
+  rarity: 2
+  sides: 6
+  baseDamage: 32
+  baseFireInterval: 2.6
+  projectileSpeed: 16
+  cost: 160
+  luck: 0
+  diceCritChance: 0.25
+  passive: {fileID: 11400000, guid: f700000261e9e8a4aa7aaf733713b902, type: 2}
+  maxUpgradeLevel: 6
+  canAttack: 1
+  vfxIdle: {fileID: 0}
+  vfxSpawn: {fileID: 0}
+  vfxDestroy: {fileID: 0}
+  vfxSold: {fileID: 0}
+  vfxBought: {fileID: 0}
+  vfxDrag: {fileID: 0}
+  vfxDrop: {fileID: 0}
+  vfxMerge: {fileID: 0}
+  vfxPassive: {fileID: 0}
+  tags: 02000000
+  tierScaling: []

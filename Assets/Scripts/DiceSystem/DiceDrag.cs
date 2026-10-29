@@ -21,7 +21,9 @@ public class DiceDrag : MonoBehaviour
     public GameObject dropEffectPrefab;
     public GameObject mergeEffectPrefab;
 
-    private Vector3 highlightedScale = new Vector3(0.85f, 0.85f, 1f); // slightly bigger
+    private GameObject activeDragAura;
+    private Vector3 lastSparkPos;
+    private Vector3 lastFramePos;
 
     void Start()
     {
@@ -44,75 +46,235 @@ public class DiceDrag : MonoBehaviour
 
     void OnMouseDown()
     {
-        if (GameManager.Instance.IsCombatActive || GameManager.Instance.IsRewardPhaseActive || GameManager.Instance.IsMapActive) return;
+        if (GameManager.Instance != null && (GameManager.Instance.IsCombatActive || GameManager.Instance.IsRewardPhaseActive || GameManager.Instance.IsMapActive)) return;
+
+        DOTween.Kill(transform);
         offset = transform.position - GetMouseWorldPosition();
         isDragging = true;
-        if (spriteRenderer != null) spriteRenderer.sortingOrder = 10;
-        transform.DOScale(originalScale * 0.85f, 0.15f).SetEase(Ease.OutBack);
-        if (diceScript != null) diceScript.PlayVFX(VFXType.Drag);
+        lastSparkPos = transform.position;
+        lastFramePos = transform.position;
+
+        if (spriteRenderer != null) spriteRenderer.sortingOrder = 25;
+        transform.DOScale(originalScale * 1.12f, 0.14f).SetEase(Ease.OutBack).SetLink(gameObject);
+
+        if (diceScript != null)
+        {
+            AudioManager.Play(SFXType.DiceDrag, 0.04f);
+            diceScript.PlayVFX(VFXType.Drag);
+            if (DiceVFXManager.Instance != null)
+            {
+                if (activeDragAura != null) Destroy(activeDragAura);
+                activeDragAura = DiceVFXManager.Instance.CreateDragAura(diceScript);
+            }
+        }
     }
 
     void OnMouseDrag()
     {
         if (!isDragging) return;
 
-        transform.position = GetMouseWorldPosition() + offset;
+        Vector3 targetPos = GetMouseWorldPosition() + offset;
+        transform.position = Vector3.Lerp(transform.position, targetPos, Mathf.Clamp01(Time.deltaTime * 28f));
 
-        // Highlight nearby swappable dice
-        Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, 0.4f);
+        // Smooth velocity-based tilt while dragging
+        float vx = (transform.position.x - lastFramePos.x) / Mathf.Max(0.001f, Time.deltaTime);
+        float targetTilt = Mathf.Clamp(-vx * 2.2f, -16f, 16f);
+        transform.localRotation = Quaternion.Lerp(transform.localRotation, Quaternion.Euler(0f, 0f, targetTilt), Time.deltaTime * 16f);
+        lastFramePos = transform.position;
+
+        // Emit drag trail sparkles along path
+        if (DiceVFXManager.Instance != null && diceScript != null && Vector3.Distance(transform.position, lastSparkPos) > 0.28f)
+        {
+            lastSparkPos = transform.position;
+            DiceVFXManager.Instance.EmitDragTrailSpark(transform.position, diceScript.diceData);
+        }
+
+        // Check if hovering over an InventorySlot with a matching mergeable dice
+        if (CheckInventoryHoverMergePreview())
+        {
+            ClearHighlight(false);
+            return;
+        }
+
+        // Highlight nearby swappable / mergeable board dice
+        Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, 0.45f);
         DiceDrag nearestDice = null;
+        float bestDist = float.MaxValue;
 
         foreach (var hit in hits)
         {
             if (hit.CompareTag("Dice") && hit.gameObject != this.gameObject)
             {
-                nearestDice = hit.GetComponent<DiceDrag>();
-                break;
+                DiceDrag dd = hit.GetComponent<DiceDrag>();
+                if (dd != null)
+                {
+                    float d = Vector3.Distance(transform.position, dd.transform.position);
+                    if (d < bestDist)
+                    {
+                        bestDist = d;
+                        nearestDice = dd;
+                    }
+                }
             }
         }
 
-        if (nearestDice != null && nearestDice != currentHighlightedDice)
+        if (nearestDice != null)
         {
-            ClearHighlight();
-            HighlightDice(nearestDice);
+            if (nearestDice != currentHighlightedDice)
+            {
+                ClearHighlight(false);
+                HighlightDice(nearestDice);
+            }
+            UpdateDragHoverTooltip(nearestDice);
         }
-        else if (nearestDice == null)
+        else if (currentHighlightedDice != null)
         {
-            ClearHighlight();
+            ClearHighlight(true);
+        }
+    }
+
+    private bool CheckInventoryHoverMergePreview()
+    {
+        if (UnityEngine.EventSystems.EventSystem.current == null || !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+            return false;
+
+        UnityEngine.EventSystems.PointerEventData pointerData = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current)
+        {
+            position = Input.mousePosition
+        };
+        List<UnityEngine.EventSystems.RaycastResult> results = new List<UnityEngine.EventSystems.RaycastResult>();
+        UnityEngine.EventSystems.EventSystem.current.RaycastAll(pointerData, results);
+
+        foreach (var r in results)
+        {
+            if (r.gameObject == null) continue;
+            InventorySlot slot = r.gameObject.GetComponentInParent<InventorySlot>();
+            if (slot != null && slot.currentDice != null && slot.currentDice.baseData != null &&
+                diceScript != null && diceScript.runtimeStats != null)
+            {
+                if (slot.currentDice.baseData == diceScript.diceData &&
+                    slot.currentDice.upgradeLevel == diceScript.runtimeStats.upgradeLevel &&
+                    slot.currentDice.upgradeLevel < slot.currentDice.baseData.maxUpgradeLevel)
+                {
+                    if (TooltipManager.Instance != null)
+                    {
+                        TooltipManager.Instance.ShowUpgradePreview(
+                            slot.currentDice.baseData,
+                            slot.currentDice.upgradeLevel,
+                            slot.currentDice,
+                            null,
+                            slot.transform.position
+                        );
+                    }
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void UpdateDragHoverTooltip(DiceDrag targetDrag)
+    {
+        if (targetDrag == null || targetDrag.diceScript == null || diceScript == null || TooltipManager.Instance == null)
+            return;
+
+        Dice myDice = diceScript;
+        Dice otherDice = targetDrag.diceScript;
+        int myLevel = myDice.runtimeStats?.upgradeLevel ?? 0;
+        int otherLevel = otherDice.runtimeStats?.upgradeLevel ?? 0;
+        int otherMax = otherDice.diceData?.maxUpgradeLevel ?? int.MaxValue;
+
+        // 1. Same dice & same level -> Show Upgrade Comparison Preview!
+        if (myDice.diceData != null && myDice.diceData == otherDice.diceData &&
+            myLevel == otherLevel && otherLevel < otherMax)
+        {
+            TooltipManager.Instance.ShowUpgradePreview(
+                otherDice.diceData,
+                otherLevel,
+                otherDice.runtimeStats,
+                otherDice,
+                otherDice.transform.position
+            );
+            return;
+        }
+
+        // 2. Joker swap preview
+        bool myIsJoker = myDice.diceData?.passive is JokerPassive;
+        bool otherIsJoker = otherDice.diceData?.passive is JokerPassive;
+        if (myIsJoker && !otherIsJoker)
+        {
+            TooltipManager.Instance.ShowJokerSwapPreview(otherDice, otherDice.transform.position);
+        }
+        else if (otherIsJoker && !myIsJoker)
+        {
+            TooltipManager.Instance.ShowJokerSwapPreview(myDice, otherDice.transform.position);
+        }
+        else
+        {
+            TooltipManager.Instance.HideTooltip();
         }
     }
 
     void HighlightDice(DiceDrag dice)
     {
         currentHighlightedDice = dice;
-        // Scale UP to indicate selection
-        dice.transform.DOScale(dice.originalScale * 1.15f, 0.15f).SetEase(Ease.OutBack);
+        bool canMerge = diceScript != null && dice.diceScript != null &&
+                        diceScript.diceData == dice.diceScript.diceData &&
+                        (diceScript.runtimeStats?.upgradeLevel ?? 0) == (dice.diceScript.runtimeStats?.upgradeLevel ?? 0) &&
+                        (dice.diceScript.runtimeStats?.upgradeLevel ?? 0) < (dice.diceScript.diceData?.maxUpgradeLevel ?? 6);
+
+        float scaleFactor = canMerge ? 1.22f : 1.14f;
+        dice.transform.DOScale(dice.originalScale * scaleFactor, 0.15f).SetEase(Ease.OutBack).SetLink(dice.gameObject);
+        if (canMerge && dice.spriteRenderer != null)
+        {
+            dice.spriteRenderer.DOColor(new Color(1f, 0.95f, 0.65f, 1f), 0.15f).SetLink(dice.gameObject);
+        }
     }
 
-    void ClearHighlight()
+    void ClearHighlight(bool hideTooltip = true)
     {
         if (currentHighlightedDice != null)
         {
-            // Reset scale
-            currentHighlightedDice.transform.DOScale(currentHighlightedDice.originalScale, 0.15f).SetEase(Ease.OutBack);
+            currentHighlightedDice.transform.DOScale(currentHighlightedDice.originalScale, 0.15f).SetEase(Ease.OutBack).SetLink(currentHighlightedDice.gameObject);
+            if (currentHighlightedDice.spriteRenderer != null)
+            {
+                currentHighlightedDice.spriteRenderer.DOColor(currentHighlightedDice.originalColor, 0.15f).SetLink(currentHighlightedDice.gameObject);
+            }
         }
         currentHighlightedDice = null;
+
+        if (hideTooltip && TooltipManager.Instance != null)
+        {
+            TooltipManager.Instance.HideTooltip();
+        }
     }
 
     void OnMouseUp()
     {
         if (!isDragging) return;
 
-        ClearHighlight();
+        if (activeDragAura != null)
+        {
+            Destroy(activeDragAura);
+            activeDragAura = null;
+        }
+
+        ClearHighlight(true);
         isDragging = false;
+        transform.localRotation = Quaternion.identity;
         if (spriteRenderer != null) spriteRenderer.sortingOrder = originalSortingOrder;
 
-        DiceSpawner spawner = FindFirstObjectByType<DiceSpawner>();
+        DiceSpawner spawner = FindAnyObjectByType<DiceSpawner>();
 
-        // Handle dropping into Inventory or Trash
-        if (UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+        if (isOverTrashZone)
         {
-            // Raycast to find what UI element we are over
+            SellDice(spawner);
+            return;
+        }
+
+        // Handle dropping into Inventory or Trash UI
+        if (UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+        {
             UnityEngine.EventSystems.PointerEventData pointerData = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current)
             {
                 position = Input.mousePosition
@@ -120,33 +282,78 @@ public class DiceDrag : MonoBehaviour
             List<UnityEngine.EventSystems.RaycastResult> results = new List<UnityEngine.EventSystems.RaycastResult>();
             UnityEngine.EventSystems.EventSystem.current.RaycastAll(pointerData, results);
 
+            InventorySlot hoveredSlot = null;
+            bool isOverInventoryUI = false;
+
             foreach (var result in results)
             {
-                if (result.gameObject.GetComponent<TrashUI>() != null)
+                if (result.gameObject == null) continue;
+
+                if (result.gameObject.GetComponentInParent<TrashUI>() != null)
                 {
                     SellDice(spawner);
                     return;
                 }
+
+                InventorySlot slot = result.gameObject.GetComponentInParent<InventorySlot>();
+                if (slot != null && hoveredSlot == null)
+                {
+                    hoveredSlot = slot;
+                }
+
+                if (slot != null || result.gameObject.GetComponentInParent<InventoryUI>() != null || result.gameObject.name.Contains("Inventory"))
+                {
+                    isOverInventoryUI = true;
+                }
             }
 
-            // If not trash, assume Inventory
-            if (InventoryManager.Instance != null)
+            // 1. Check if dropped directly on an InventorySlot with a matching dice to MERGE (Board -> Inventory Merge)
+            if (hoveredSlot != null && hoveredSlot.currentDice != null && hoveredSlot.currentDice.baseData != null &&
+                diceScript != null && diceScript.runtimeStats != null)
+            {
+                if (hoveredSlot.currentDice.baseData == diceScript.diceData &&
+                    hoveredSlot.currentDice.upgradeLevel == diceScript.runtimeStats.upgradeLevel &&
+                    hoveredSlot.currentDice.upgradeLevel < hoveredSlot.currentDice.baseData.maxUpgradeLevel)
+                {
+                    hoveredSlot.currentDice.upgradeLevel++;
+                    hoveredSlot.SetDice(hoveredSlot.currentDice);
+
+                    if (DiceVFXManager.Instance != null)
+                    {
+                        DiceVFXManager.Instance.PlayUpgradeVFX(transform.position, hoveredSlot.currentDice.baseData, hoveredSlot.currentDice.upgradeLevel);
+                    }
+
+                    if (GameManager.Instance != null)
+                    {
+                        GameManager.Instance.ProcessDuplicatorOnMerge(hoveredSlot.currentDice.baseData, hoveredSlot.currentDice.upgradeLevel);
+                    }
+                    else if (RelicManager.Instance != null)
+                    {
+                        RelicManager.Instance.IncrementDuplicatorCounter();
+                    }
+
+                    if (spawner != null && parentCell != null)
+                        spawner.ReleaseCell(parentCell);
+
+                    diceScript.NotifyRemoval(originalPosition);
+                    DOTween.Kill(transform);
+                    Destroy(gameObject);
+                    return;
+                }
+            }
+
+            // 2. Otherwise, if dropped over Inventory UI, try to store the dice in an empty inventory slot
+            if (isOverInventoryUI && InventoryManager.Instance != null && diceScript != null)
             {
                 if (InventoryManager.Instance.AddDice(diceScript.runtimeStats))
                 {
                     if (spawner != null && parentCell != null)
                         spawner.ReleaseCell(parentCell);
                     
-                    // VFX?
-                    if (diceScript != null) diceScript.NotifyRemoval(originalPosition); // 🔄 Notify removal at OLD position
+                    diceScript.NotifyRemoval(originalPosition);
                     DOTween.Kill(transform);
                     Destroy(gameObject);
                     return;
-                }
-                else
-                {
-                    Debug.Log("Inventory Full!");
-                    // Bounce back?
                 }
             }
         }
@@ -156,7 +363,7 @@ public class DiceDrag : MonoBehaviour
 
         if (wasActuallyDragged)
         {
-            Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, 0.4f);
+            Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, 0.45f);
             bool mergeOrSwapOccurred = false;
 
             foreach (var hit in hits)
@@ -176,61 +383,37 @@ public class DiceDrag : MonoBehaviour
                             myLevel == otherLevel &&
                             otherLevel < otherMax)
                         {
-                            // Increase upgrade level
                             otherDice.diceScript.runtimeStats.upgradeLevel++;
+                            otherDice.diceScript.UpdateVisuals();
+                            otherDice.diceScript.PlayUpgradeCelebration();
 
-                            // Update sprite if available
-                            int newLevel = otherDice.diceScript.runtimeStats.upgradeLevel;
-                            if (newLevel < otherDice.diceScript.diceData.upgradeSprites.Length)
-                                otherDice.spriteRenderer.sprite = otherDice.diceScript.diceData.upgradeSprites[newLevel];
+                            foreach (var neighbor in otherDice.diceScript.GetNeighbors())
+                            {
+                                neighbor.diceData?.passive?.OnNeighborSpawn(neighbor, otherDice.diceScript);
+                            }
 
-                            // Trigger merge passives
-                            diceScript.diceData.passive?.OnDiceMerged(diceScript, otherDice.diceScript);
-                            otherDice.diceScript.diceData.passive?.OnDiceMerged(diceScript, otherDice.diceScript);
-
-                            // Raise global merge event
                             GameEvents.RaiseDiceMerged(diceScript, otherDice.diceScript);
 
-                            // Release parent cell
                             if (spawner != null && parentCell != null)
                                 spawner.ReleaseCell(parentCell);
 
-                            // Spawn merge visual effect
-                            diceScript.PlayVFX(VFXType.Merge);
-                            otherDice.diceScript.PlayVFX(VFXType.Merge);
-
-                            if (diceScript != null) diceScript.NotifyRemoval(originalPosition); // 🔄 Notify removal at OLD position
+                            diceScript.NotifyRemoval(originalPosition);
                             DOTween.Kill(transform);
                             Destroy(gameObject);
                             mergeOrSwapOccurred = true;
                             break;
                         }
-                        else
+                        else if (diceScript != null && otherDice.diceScript != null)
                         {
-                            // Swap positions
+                            // Smoothly Swap positions
                             Transform otherCell = otherDice.parentCell;
                             Transform thisCell = this.parentCell;
 
-                            Vector3 tempPos = otherDice.transform.position;
-                            Vector3 myOldPos = originalPosition; // The position I started dragging from
-                            Vector3 otherOldPos = otherDice.transform.position; // The position other dice was at
+                            Vector3 tempPos = otherDice.originalPosition;
+                            Vector3 myOldPos = originalPosition;
+                            Vector3 otherOldPos = otherDice.originalPosition;
 
-                            // Actually, originalPosition is where I started.
-                            // But if I am swapping, I am at mouse pos.
-                            // I want to swap my START position with other dice's CURRENT position.
-                            
-                            // Wait, logic in DiceDrag:
-                            // otherDice.transform.position = originalPosition;
-                            // this.transform.position = tempPos;
-                            
-                            // So:
-                            // Me: originalPosition -> tempPos (other's pos)
-                            // Other: tempPos -> originalPosition
-                            
-                            otherDice.transform.position = originalPosition;
-                            this.transform.position = tempPos;
-
-                            otherDice.SetOriginalPosition(originalPosition);
+                            otherDice.SetOriginalPosition(myOldPos);
                             this.SetOriginalPosition(tempPos);
 
                             otherDice.SetParentCell(thisCell);
@@ -247,19 +430,25 @@ public class DiceDrag : MonoBehaviour
                             DOTween.Kill(this.transform);
                             DOTween.Kill(otherDice.transform);
 
-                            this.transform.DOScale(originalScale, 0.1f).SetEase(Ease.OutBack);
-                            otherDice.transform.DOScale(otherDice.originalScale, 0.1f).SetEase(Ease.OutBack);
-
-                            // Drop effect
-                            diceScript.PlayVFX(VFXType.Drop);
-
-                            // 🔄 Notify Dice of Move
+                            // Update positions immediately for adjacency checks, then animate visually
+                            this.transform.position = tempPos;
+                            otherDice.transform.position = myOldPos;
                             diceScript.OnMove(myOldPos);
                             otherDice.diceScript.OnMove(otherOldPos);
 
-                            // 🃏 Trigger OnSwap passives (for Joker dice)
-                            diceScript.diceData?.passive?.OnSwap(diceScript, otherDice.diceScript);
-                            otherDice.diceScript.diceData?.passive?.OnSwap(otherDice.diceScript, diceScript);
+                            otherDice.transform.position = tempPos;
+                            this.transform.DOMove(tempPos, 0.16f).SetEase(Ease.OutCubic).SetLink(gameObject);
+                            otherDice.transform.DOMove(myOldPos, 0.18f).SetEase(Ease.OutCubic).SetLink(otherDice.gameObject);
+                            this.transform.DOScale(originalScale, 0.15f).SetEase(Ease.OutBack).SetLink(gameObject);
+                            otherDice.transform.DOScale(otherDice.originalScale, 0.15f).SetEase(Ease.OutBack).SetLink(otherDice.gameObject);
+
+                            AudioManager.Play(SFXType.DiceSwap, 0.03f);
+                            diceScript.PlayVFX(VFXType.Drop);
+
+                            DicePassive myPassive = diceScript.diceData?.passive;
+                            DicePassive otherPassive = otherDice.diceScript.diceData?.passive;
+                            myPassive?.OnSwap(diceScript, otherDice.diceScript);
+                            otherPassive?.OnSwap(otherDice.diceScript, diceScript);
 
                             mergeOrSwapOccurred = true;
                             break;
@@ -280,33 +469,45 @@ public class DiceDrag : MonoBehaviour
                     spawner.OccupyCell(nearestCell);
 
                     Vector3 oldPos = originalPosition;
-                    transform.position = nearestCell.position;
-                    SetOriginalPosition(nearestCell.position);
+                    Vector3 targetCellPos = nearestCell.position;
+                    SetOriginalPosition(targetCellPos);
                     SetParentCell(nearestCell);
 
                     DOTween.Kill(transform);
-                    transform.DOScale(originalScale, 0.15f).SetEase(Ease.OutBack);
+                    transform.position = targetCellPos;
+                    transform.DOScale(originalScale, 0.15f).SetEase(Ease.OutBack).SetLink(gameObject);
 
                     if (diceScript != null) 
                     {
+                        AudioManager.Play(SFXType.DiceDrop, 0.04f);
                         diceScript.PlayVFX(VFXType.Drop);
-                        diceScript.OnMove(oldPos); // 🔄 Notify Move
+                        diceScript.OnMove(oldPos);
                     }
                     return;
                 }
             }
         }
 
-        // Snap back if nothing valid happened
+        // Smoothly snap back if nothing valid happened
         DOTween.Kill(transform);
-        transform.DOScale(originalScale, 0.15f).SetEase(Ease.OutBack);
-        transform.position = originalPosition;
+        transform.DOMove(originalPosition, 0.16f).SetEase(Ease.OutCubic).SetLink(gameObject);
+        transform.DOScale(originalScale, 0.15f).SetEase(Ease.OutBack).SetLink(gameObject);
+    }
+
+    void OnDestroy()
+    {
+        if (activeDragAura != null)
+        {
+            Destroy(activeDragAura);
+            activeDragAura = null;
+        }
     }
 
     Vector3 GetMouseWorldPosition()
     {
+        if (Camera.main == null) return transform.position;
         Vector3 screenPos = Input.mousePosition;
-        screenPos.z = 10f; // camera distance
+        screenPos.z = 10f;
         return Camera.main.ScreenToWorldPoint(screenPos);
     }
 
@@ -321,16 +522,18 @@ public class DiceDrag : MonoBehaviour
         if (diceScript != null && diceScript.diceData != null)
         {
             int refund = diceScript.diceData.cost;
-            PlayerCurrency.Instance.AddGold(refund);
+            if (PlayerCurrency.Instance != null)
+                PlayerCurrency.Instance.AddGold(refund);
 
-            if (diceScript.floatingTextPrefab_Normal != null)
+            if (DiceVFXManager.Instance != null)
             {
-                GameObject text = Instantiate(diceScript.floatingTextPrefab_Normal, transform.position + Vector3.up * 0.5f, Quaternion.identity);
-                FloatingText floating = text.GetComponent<FloatingText>();
-                if (floating != null)
-                {
-                    floating.ShowGold(refund);
-                }
+                DiceVFXManager.Instance.SpawnFloatingTextAt(
+                    transform.position + Vector3.up * 0.35f,
+                    $"+{refund}g",
+                    new Color(1f, 0.85f, 0.2f),
+                    30,
+                    false
+                );
             }
 
             diceScript.PlayVFX(VFXType.Sold);

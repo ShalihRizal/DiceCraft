@@ -5,14 +5,26 @@ public class MainMenuManager : MonoBehaviour
 {
     public void StartGame()
     {
-        // Load the main game scene (assuming it's called "Game" or index 1)
-        SceneManager.LoadScene("Game");
+        Time.timeScale = 1f;
+        GameManager.ResetPersistentState();
+
+        if (Application.CanStreamedLevelBeLoaded("GameplayScene"))
+        {
+            SceneManager.LoadScene("GameplayScene");
+        }
+        else if (Application.CanStreamedLevelBeLoaded("Game"))
+        {
+            SceneManager.LoadScene("Game");
+        }
+        else
+        {
+            SceneManager.LoadScene(1);
+        }
     }
 
     public void OpenSettings()
     {
-        // Show settings panel
-        SettingsManager settingsManager = FindFirstObjectByType<SettingsManager>();
+        SettingsManager settingsManager = FindAnyObjectByType<SettingsManager>();
         if (settingsManager != null)
         {
             settingsManager.ShowSettings();
@@ -21,8 +33,7 @@ public class MainMenuManager : MonoBehaviour
 
     public void OpenAchievements()
     {
-        // Placeholder for achievements
-        Debug.Log("Achievements panel opened (not yet implemented)");
+        Debug.Log("Achievements panel opened");
     }
 
     public void QuitGame()

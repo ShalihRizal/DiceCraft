@@ -4,7 +4,6 @@ using TMPro;
 using System.Collections;
 using DG.Tweening;
 
-
 public class PlayerHealth : MonoBehaviour
 {
     public float maxHealth = 100f;
@@ -19,22 +18,29 @@ public class PlayerHealth : MonoBehaviour
 
     public Slider shieldSlider;
 
-    
     public static PlayerHealth Instance;
 
     private float currentShield = 0f;
+    public float CurrentShield => currentShield;
+    private bool isDead = false;
+    private RectTransform barRectTransform;
 
     void Awake()
     {
-
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
     }
 
     void Start()
     {
+        if (MetaProgressionManager.Instance != null)
+        {
+            maxHealth += MetaProgressionManager.Instance.GetBonusMaxHP();
+        }
+
         currentHealth = maxHealth;
         currentShield = 0f;
+        isDead = false;
         
         if (shieldSlider != null)
         {
@@ -43,23 +49,91 @@ public class PlayerHealth : MonoBehaviour
             shieldSlider.value = 0f;
         }
 
+        StyleHealthHUD();
         UpdateUI();
         GameEvents.OnCombatStarted += ResetShield;
     }
+
+    void OnDestroy()
+    {
+        GameEvents.OnCombatStarted -= ResetShield;
+        if (healthSlider != null) DOTween.Kill(healthSlider);
+        if (shieldSlider != null) DOTween.Kill(shieldSlider);
+    }
+
+    private void StyleHealthHUD()
+    {
+        if (healthSlider != null)
+        {
+            barRectTransform = healthSlider.GetComponent<RectTransform>();
+            if (barRectTransform != null)
+            {
+                barRectTransform.anchorMin = new Vector2(0.5f, 0f);
+                barRectTransform.anchorMax = new Vector2(0.5f, 0f);
+                barRectTransform.pivot = new Vector2(0.5f, 0f);
+                barRectTransform.anchoredPosition = new Vector2(0f, 12f);
+                barRectTransform.sizeDelta = new Vector2(480f, 28f);
+            }
+
+            Image bgImg = healthSlider.GetComponentInChildren<Image>();
+            if (bgImg != null && bgImg.gameObject != healthSlider.fillRect?.gameObject)
+            {
+                bgImg.color = new Color(0.10f, 0.13f, 0.20f, 0.96f);
+            }
+
+            Outline outline = healthSlider.GetComponent<Outline>();
+            if (outline == null) outline = healthSlider.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.04f, 0.06f, 0.10f, 0.95f);
+            outline.effectDistance = new Vector2(2f, -2f);
+
+            if (healthSlider.fillRect != null)
+            {
+                Image fillImg = healthSlider.fillRect.GetComponent<Image>();
+                if (fillImg != null)
+                {
+                    fillImg.color = new Color(0.84f, 0.18f, 0.24f, 1f);
+                }
+            }
+        }
+
+        if (shieldSlider != null && barRectTransform != null)
+        {
+            RectTransform sRect = shieldSlider.GetComponent<RectTransform>();
+            if (sRect != null && sRect.parent == barRectTransform.parent)
+            {
+                sRect.anchorMin = new Vector2(0.5f, 0f);
+                sRect.anchorMax = new Vector2(0.5f, 0f);
+                sRect.pivot = new Vector2(0.5f, 0f);
+                sRect.anchoredPosition = new Vector2(0f, 12f);
+                sRect.sizeDelta = new Vector2(480f, 28f);
+            }
+        }
+
+        if (percentageText != null)
+        {
+            percentageText.fontSize = 15.5f;
+            percentageText.fontStyle = FontStyles.Bold;
+            percentageText.color = Color.white;
+            percentageText.alignment = TextAlignmentOptions.Center;
+            percentageText.richText = true;
+            percentageText.raycastTarget = false;
+        }
+    }
     
     void ResetShield()
-{
-    if (currentShield > 0)
     {
-        GameEvents.RaiseLostShield(currentShield);
-        currentShield = 0f;
-        UpdateUI();
+        if (currentShield > 0)
+        {
+            GameEvents.RaiseLostShield(currentShield);
+            currentShield = 0f;
+            UpdateUI();
+        }
     }
-}
-
 
     public void TakeDamage(float amount)
     {
+        if (isDead) return;
+
         float damage = amount;
 
         if (currentShield > 0)
@@ -71,11 +145,18 @@ public class PlayerHealth : MonoBehaviour
             GameEvents.RaiseLostShield(absorbed);
         }
 
-
         if (damage > 0)
         {
             currentHealth -= damage;
             currentHealth = Mathf.Clamp(currentHealth, 0, maxHealth);
+            AudioManager.Play(SFXType.HitNormal, 0.05f);
+
+            if (barRectTransform != null)
+            {
+                barRectTransform.DOKill();
+                barRectTransform.localScale = Vector3.one;
+                barRectTransform.DOPunchScale(new Vector3(0.04f, 0.14f, 0f), 0.22f, 8, 0.6f).SetLink(barRectTransform.gameObject);
+            }
         }
 
         UpdateUI();
@@ -87,21 +168,24 @@ public class PlayerHealth : MonoBehaviour
     }
 
     public void AddShield(float amount)
-{
-    float previous = currentShield;
-    currentShield += amount;
-    float gained = currentShield - previous;
+    {
+        if (isDead) return;
 
-    if (gained > 0f)
-        GameEvents.RaiseGainShield(gained);
+        float previous = currentShield;
+        currentShield += amount;
+        float gained = currentShield - previous;
 
-    UpdateUI();
-}
+        if (gained > 0f)
+            GameEvents.RaiseGainShield(gained);
 
+        UpdateUI();
+    }
 
     public void Heal(float amount)
     {
-        float previous = currentHealth;
+        if (isDead || amount <= 0f) return;
+
+        float prev = currentHealth;
         currentHealth += amount;
 
         if (currentHealth > maxHealth)
@@ -109,8 +193,12 @@ public class PlayerHealth : MonoBehaviour
             float overheal = currentHealth - maxHealth;
             currentHealth = maxHealth;
 
-            // ✅ Only triggered from Heal
             GameEvents.RaiseOverHeal(overheal);
+        }
+
+        if (currentHealth > prev)
+        {
+            AudioManager.Play(SFXType.Heal, 0.04f);
         }
 
         UpdateUI();
@@ -118,42 +206,61 @@ public class PlayerHealth : MonoBehaviour
 
     public void Regen(float amount)
     {
+        if (isDead) return;
+
         currentHealth += amount;
         currentHealth = Mathf.Clamp(currentHealth, 0, maxHealth);
 
-        // ❌ No overheal logic here
+        UpdateUI();
+    }
+
+    public void IncreaseMaxHealth(float amount)
+    {
+        if (isDead || amount <= 0f) return;
+        maxHealth += amount;
+        currentHealth += amount;
         UpdateUI();
     }
 
     void UpdateUI()
     {
-        float healthRatio = currentHealth / maxHealth;
-        float shieldRatio = maxHealth > 0 ? currentShield / maxHealth : 0;
+        float healthRatio = maxHealth > 0 ? currentHealth / maxHealth : 0f;
+        float shieldRatio = maxHealth > 0 ? Mathf.Clamp01(currentShield / maxHealth) : 0f;
 
-        Debug.Log($"UpdateUI: Health: {currentHealth}/{maxHealth} ({healthRatio}), Shield: {currentShield} ({shieldRatio}), Slider Value: {shieldSlider?.value}");
-
-        healthSlider?.DOValue(healthRatio, 0.3f).SetEase(Ease.OutQuad);
-        shieldSlider?.DOValue(shieldRatio, 0.3f).SetEase(Ease.OutQuad);
+        if (healthSlider != null)
+        {
+            healthSlider.DOKill();
+            healthSlider.DOValue(healthRatio, 0.25f).SetEase(Ease.OutQuad).SetLink(healthSlider.gameObject);
+        }
+        if (shieldSlider != null)
+        {
+            shieldSlider.DOKill();
+            shieldSlider.DOValue(shieldRatio, 0.25f).SetEase(Ease.OutQuad).SetLink(shieldSlider.gameObject);
+        }
 
         if (percentageText != null)
         {
-            int endValue = Mathf.RoundToInt(healthRatio * 100f);
-            
-            // Show Current / Max instead of percentage
-            percentageText.text = $"{Mathf.CeilToInt(currentHealth)} / {Mathf.CeilToInt(maxHealth)}";
-            
-            // Optional: DOTween effect for numbers? (Simplifying to direct text update for now to avoid parsing errors)
-            /*
-            DOTween.To(() => int.Parse(percentageText.text.Replace("%", "")), x =>
+            int curHp = Mathf.CeilToInt(currentHealth);
+            int maxHp = Mathf.CeilToInt(maxHealth);
+            int sh = Mathf.RoundToInt(currentShield);
+            string curHpStr = NumberFormatter.FormatHP(currentHealth);
+            string maxHpStr = NumberFormatter.FormatHP(maxHealth);
+            if (sh > 0)
             {
-                percentageText.text = $"{x}%";
-            }, endValue, 0.3f).SetEase(Ease.OutQuad);
-            */
+                string shStr = NumberFormatter.FormatHP(currentShield);
+                percentageText.text = $"HP: {curHpStr} / {maxHpStr}  <color=#66E0FF>(+{shStr} SHIELD)</color>";
+            }
+            else
+            {
+                percentageText.text = $"HP: {curHpStr} / {maxHpStr}";
+            }
         }
     }
 
     void Die()
     {
+        if (isDead) return;
+        isDead = true;
 
         StartCoroutine(HandleDeathSlowdown());
     }
@@ -162,44 +269,44 @@ public class PlayerHealth : MonoBehaviour
     {
         GameEvents.RaisePlayerDied();
         Time.timeScale = 0.2f;
-        yield return new WaitForSecondsRealtime(2f);
-        GameManager.Instance.GameOver();
+        yield return new WaitForSecondsRealtime(1.2f);
+        if (GameManager.Instance != null)
+            GameManager.Instance.GameOver();
     }
     
-    // Add inside the class:
-IEnumerator RegenLoop()
-{
+    IEnumerator RegenLoop()
+    {
         while (true)
         {
             yield return new WaitForSeconds(regenInterval);
             Regen(regenAmount);
+        }
     }
-}
 
-public void StartRegen()
-{
-    if (regenAmount > 0f && regenRoutine == null)
-        regenRoutine = StartCoroutine(RegenLoop());
-}
-
-public void StopRegen()
-{
-    if (regenRoutine != null)
+    public void StartRegen()
     {
-        StopCoroutine(regenRoutine);
-        regenRoutine = null;
+        if (regenAmount > 0f && regenRoutine == null)
+            regenRoutine = StartCoroutine(RegenLoop());
     }
-}
 
-void OnEnable()
-{
-    GameEvents.OnCombatStarted += StartRegen;
-    GameEvents.OnCombatEnded += StopRegen;
-}
+    public void StopRegen()
+    {
+        if (regenRoutine != null)
+        {
+            StopCoroutine(regenRoutine);
+            regenRoutine = null;
+        }
+    }
 
-void OnDisable()
-{
-    GameEvents.OnCombatStarted -= StartRegen;
-    GameEvents.OnCombatEnded -= StopRegen;
-}
+    void OnEnable()
+    {
+        GameEvents.OnCombatStarted += StartRegen;
+        GameEvents.OnCombatEnded += StopRegen;
+    }
+
+    void OnDisable()
+    {
+        GameEvents.OnCombatStarted -= StartRegen;
+        GameEvents.OnCombatEnded -= StopRegen;
+    }
 }

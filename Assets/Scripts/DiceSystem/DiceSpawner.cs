@@ -31,17 +31,69 @@ public class DiceSpawner : MonoBehaviour
             yield break;
         }
 
+        ContentExpansionManager.Instance?.EnsureAllContentRegistered();
+
         gridCells.Clear();
         foreach (Transform child in gridGenerator.transform)
         {
             gridCells.Add(child);
         }
 
-        // Spawn starting dice
-        for (int i = 0; i < startWithDiceCount; i++)
+        // Apply Starter Deck & Workshop starting Gold
+        bool spawnedDeckDice = false;
+        if (MetaProgressionManager.Instance != null)
         {
-            SpawnDiceOnRandomFreeCell();
+            MetaProgressionManager.Instance.ResetRunTracking();
+            int bonusGold = MetaProgressionManager.Instance.GetBonusStartingGold();
+            if (bonusGold > 0 && PlayerCurrency.Instance != null)
+            {
+                PlayerCurrency.Instance.AddGold(bonusGold);
+            }
+
+            StarterDeckDef deck = MetaProgressionManager.Instance.GetSelectedDeck();
+            if (deck.starterDiceNames != null && deck.starterDiceNames.Length > 0)
+            {
+                foreach (string targetName in deck.starterDiceNames)
+                {
+                    DiceData found = FindDiceByName(targetName);
+                    if (found != null && TrySpawnSpecificDice(found) != null)
+                    {
+                        spawnedDeckDice = true;
+                    }
+                }
+            }
+            else
+            {
+                int count = Mathf.Max(2, startWithDiceCount);
+                for (int i = 0; i < count; i++)
+                {
+                    SpawnDiceOnRandomFreeCell();
+                }
+                spawnedDeckDice = true;
+            }
         }
+
+        if (!spawnedDeckDice)
+        {
+            for (int i = 0; i < startWithDiceCount; i++)
+            {
+                SpawnDiceOnRandomFreeCell();
+            }
+        }
+    }
+
+    private DiceData FindDiceByName(string diceName)
+    {
+        if (dicePool == null || dicePool.allDice == null || string.IsNullOrEmpty(diceName)) return null;
+        string lower = diceName.ToLowerInvariant();
+        foreach (var d in dicePool.allDice)
+        {
+            if (d != null && !string.IsNullOrEmpty(d.diceName) && d.diceName.ToLowerInvariant() == lower)
+            {
+                return d;
+            }
+        }
+        return null;
     }
 
     public void SpawnDiceOnRandomFreeCell()
@@ -92,7 +144,6 @@ public class DiceSpawner : MonoBehaviour
 
         if (availableCells.Count == 0)
         {
-
             return null;
         }
 
@@ -123,7 +174,6 @@ public class DiceSpawner : MonoBehaviour
 
         if (occupiedCells.Contains(cell))
         {
-
             return null;
         }
 

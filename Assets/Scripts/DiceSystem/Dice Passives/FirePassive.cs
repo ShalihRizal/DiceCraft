@@ -10,8 +10,8 @@ public class FirePassive : DicePassive
     {
         if (EnemySpawner.activeEnemies.Count >= enemyThreshold)
         {
-            damage *= damageMultiplier;
-            // Debug.Log($"🔥 Fire Boost: Damage increased to {damage}!");
+            float bonus = RelicManager.Instance != null ? RelicManager.Instance.GetFirePassiveBonus() : 0f;
+            damage *= (damageMultiplier + bonus);
         }
     }
 
@@ -20,7 +20,8 @@ public class FirePassive : DicePassive
         // Return the multiplier if conditions are met
         if (EnemySpawner.activeEnemies.Count >= enemyThreshold)
         {
-            return damageMultiplier;
+            float bonus = RelicManager.Instance != null ? RelicManager.Instance.GetFirePassiveBonus() : 0f;
+            return damageMultiplier + bonus;
         }
         return 1f;
     }

@@ -43,21 +43,15 @@ public class FloatingText : MonoBehaviour
     {
         if (canvasGroup == null || text == null) return;
 
-        // Kill existing tweens to prevent ghost references
         transform.DOKill();
         text.transform.DOKill();
 
-        // Move upward
-        transform.DOMoveY(transform.position.y + floatDistance, duration).SetEase(Ease.OutQuad);
+        transform.DOMoveY(transform.position.y + floatDistance, duration).SetEase(Ease.OutQuad).SetLink(gameObject);
+        canvasGroup.DOFade(0f, duration).SetEase(Ease.InQuad).SetLink(gameObject);
 
-        // Fade out
-        canvasGroup.DOFade(0f, duration).SetEase(Ease.InQuad);
-
-        // Punch if crit/heal-crit
         if (color == Color.red || color == Color.yellow)
-            text.transform.DOPunchScale(Vector3.one * 0.2f, 0.3f, 5, 0.5f);
+            text.transform.DOPunchScale(Vector3.one * 0.2f, 0.3f, 5, 0.5f).SetLink(text.gameObject);
 
-        // Delay destruction to after tweens
         Destroy(gameObject, duration + 0.05f);
     }
 }

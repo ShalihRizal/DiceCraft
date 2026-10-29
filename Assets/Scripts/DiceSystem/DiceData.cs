@@ -1,4 +1,17 @@
 using UnityEngine;
+using System.Collections.Generic;
+using TheBazaarFramework;
+
+public enum DiceTag { None, Melee, Ranged, Magic, Fire, Ice, Light, Dark, Support, Living, Mechanical, Object }
+
+[System.Serializable]
+public struct DiceTierData {
+    public float baseDamage;
+    public float baseFireInterval;
+    public float diceCritChance;
+    public float projectileSpeed;
+    public int costUpgradeToNext;
+}
 
 [CreateAssetMenu(fileName = "NewDiceData", menuName = "Dice/Dice Data")]
 public class DiceData : ScriptableObject
@@ -36,4 +49,14 @@ public class DiceData : ScriptableObject
     public GameObject vfxDrop;
     public GameObject vfxMerge;
     public GameObject vfxPassive;
+
+    [Header("Tags & Scaling")]
+    public List<DiceTag> tags = new List<DiceTag>();
+    public DiceTierData[] tierScaling;
+
+    [Header("Abilities (Modular Graph)")]
+    [SerializeReference]
+    public List<TAbility> abilities = new List<TAbility>();
+
+    public bool HasTag(DiceTag tag) => tags != null && tags.Contains(tag);
 }

@@ -13,9 +13,8 @@ MonoBehaviour:
   m_Name: Trait_TrollsSacrifice
   m_EditorClassIdentifier: Assembly-CSharp::TrollsSacrificeTrait
   traitName: Troll's Sacrifice
-  description: '{TriggerEvent} : Summons {PawnCount} {PawnPrefab). While there are
-    Pawns in the field, gains IMMUNITY'
-  icon: {fileID: 21300000, guid: 189067e2bc7eb984a92f7c0eef6dc60e, type: 3}
+  description: 'On 25% HP: Summons {pawnCount} Shadow Pawns and becomes IMMUNE while they live'
+  icon: {fileID: 21300000, guid: f800000361e9e8a4aa7aaf733713b903, type: 3}
   triggerEvent: 3
   pawnPrefab: {fileID: 3217433932108092086, guid: 50b00473e1775c54080bd2d672cbfbcc, type: 3}
   pawnCount: 2

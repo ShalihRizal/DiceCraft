@@ -23,16 +23,59 @@ public class PerkCardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
             if (option.type == RewardManager.RewardType.Dice) nameText.text = option.dice != null ? option.dice.diceName : "Unknown Dice";
             else if (option.type == RewardManager.RewardType.Relic) nameText.text = option.relic != null ? option.relic.relicName : "Unknown Relic";
             else if (option.type == RewardManager.RewardType.Skill) nameText.text = option.perk != null ? option.perk.perkName : "Unknown Skill";
+            nameText.enableAutoSizing = true;
+            nameText.fontSizeMin = 18f;
+            nameText.fontSizeMax = 30f;
         }
         
         // Description
-        if (descText != null) descText.text = option.description;
+        if (descText != null)
+        {
+            descText.text = option.description;
+            descText.enableAutoSizing = true;
+            descText.fontSizeMin = 14f;
+            descText.fontSizeMax = 22f;
+            descText.alignment = TextAlignmentOptions.Center;
+        }
         
         // Icon
         if (iconImage != null)
         {
-            iconImage.sprite = option.icon;
-            iconImage.enabled = option.icon != null;
+            iconImage.preserveAspect = true;
+            Sprite resolved = null;
+
+            if (option.type == RewardManager.RewardType.Dice && option.dice != null)
+            {
+                resolved = DiceVFXManager.GetDiceSprite(option.dice, 0);
+            }
+            else if (option.type == RewardManager.RewardType.Relic && option.relic != null)
+            {
+                resolved = DiceVFXManager.GetRelicSprite(option.relic);
+            }
+            else if (option.type == RewardManager.RewardType.Skill && option.perk != null)
+            {
+                if (option.perk is DicePerk dp && dp.diceToGive != null)
+                    resolved = DiceVFXManager.GetDiceSprite(dp.diceToGive, 0);
+                else if (option.perk.icon != null)
+                    resolved = option.perk.icon;
+                else
+                    resolved = DiceVFXManager.LoadSprite("Sprites/VFX/VFX_Upgrade_Crown");
+            }
+
+            if (resolved == null) resolved = option.icon;
+
+            if (resolved != null)
+            {
+                iconImage.sprite = resolved;
+                iconImage.color = Color.white;
+                iconImage.enabled = true;
+            }
+            else
+            {
+                iconImage.sprite = DiceVFXManager.LoadSprite("Sprites/VFX/VFX_Star_Sparkle");
+                iconImage.color = new Color(0.25f, 0.55f, 0.95f, 0.95f);
+                iconImage.enabled = true;
+            }
         }
 
         if (selectButton != null)
@@ -52,12 +95,6 @@ public class PerkCardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        // 🚫 Don't show tooltips during reward phase
-        if (GameManager.Instance != null && GameManager.Instance.IsRewardPhaseActive)
-        {
-            return;
-        }
-        
         if (option == null || TooltipManager.Instance == null) return;
 
         if (option.type == RewardManager.RewardType.Dice && option.dice != null)

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 public class MapUI : MonoBehaviour
 {
@@ -15,31 +16,34 @@ public class MapUI : MonoBehaviour
     public Vector2 contentOffset; // Manual content position adjustment
     
     [Header("Highlighting")]
-    public Color pathHighlightColor = Color.yellow;
-    public Color defaultLineColor = Color.white;
-    public Color dimmedLineColor = new Color(1, 1, 1, 0.2f);
+    public Color pathHighlightColor = new Color(1f, 0.85f, 0.2f, 1f);
+    public Color defaultLineColor = new Color(0.85f, 0.9f, 1f, 0.7f);
+    public Color dimmedLineColor = new Color(0.7f, 0.78f, 0.9f, 0.25f);
 
     private List<MapNodeUI> nodeUIs = new List<MapNodeUI>();
     private Dictionary<(MapNode, MapNode), Image> lineImages = new Dictionary<(MapNode, MapNode), Image>();
     
     private CanvasGroup canvasGroup;
     private bool isPeeking = false;
+    private TextMeshProUGUI headerText;
 
     private float lastSpacingX;
     private float lastSpacingY;
+    private const float HorizontalPadding = 220f;
 
     private void Awake()
     {
         canvasGroup = GetComponent<CanvasGroup>();
         if (canvasGroup == null) canvasGroup = gameObject.AddComponent<CanvasGroup>();
+        ApplyBackgroundStyle();
     }
 
     private void Start()
     {
-        // If map already exists (e.g. returning from scene), draw it immediately
         if (MapManager.Instance != null && MapManager.Instance.currentMap != null && nodeUIs.Count == 0)
         {
             ValidateContainers();
+            ConfigureContentLayout();
             DrawMap();
         }
     }
@@ -58,10 +62,12 @@ public class MapUI : MonoBehaviour
             }
         }
 
+        if (GameManager.Instance == null) return;
+
         if (GameManager.Instance.IsMapActive)
         {
-            // Toggle with RMB
-            if (Input.GetMouseButtonDown(1))
+            // Toggle with RMB only if we already selected a node
+            if (MapManager.Instance != null && MapManager.Instance.currentNode != null && Input.GetMouseButtonDown(1))
             {
                 if (canvasGroup.alpha > 0.5f) Hide();
                 else Show();
@@ -81,10 +87,7 @@ public class MapUI : MonoBehaviour
             }
 
             // Blockers:
-            // 1. Reward Phase Active (Input blocked)
             if (GameManager.Instance.IsRewardPhaseActive) return;
-            
-            // 2. Pending Rewards (RMB reserved for toggle)
             if (RewardManager.Instance != null && RewardManager.Instance.rewardUI != null && RewardManager.Instance.rewardUI.HasPendingRewards) return;
 
             // Peek with RMB
@@ -119,8 +122,97 @@ public class MapUI : MonoBehaviour
     private void OnMapGenerated()
     {
         ValidateContainers();
+        ConfigureContentLayout();
         ClearMap();
         DrawMap();
+    }
+
+    private void ApplyBackgroundStyle()
+    {
+        Image bg = GetComponent<Image>();
+        if (bg == null)
+        {
+            bg = gameObject.AddComponent<Image>();
+        }
+        bg.sprite = null;
+        bg.color = new Color(0.08f, 0.11f, 0.17f, 0.98f); // Rich dark slate background
+
+        if (scrollRect == null)
+        {
+            scrollRect = GetComponentInChildren<ScrollRect>(true);
+        }
+
+        if (scrollRect != null)
+        {
+            Image scrollBg = scrollRect.GetComponent<Image>();
+            if (scrollBg != null)
+            {
+                scrollBg.color = Color.clear;
+            }
+
+            if (scrollRect.viewport != null)
+            {
+                Image vpImg = scrollRect.viewport.GetComponent<Image>();
+                if (vpImg != null)
+                {
+                    vpImg.color = Color.clear;
+                }
+                Mask oldMask = scrollRect.viewport.GetComponent<Mask>();
+                if (oldMask != null)
+                {
+                    oldMask.enabled = false;
+                    Destroy(oldMask);
+                    if (scrollRect.viewport.GetComponent<RectMask2D>() == null)
+                    {
+                        scrollRect.viewport.gameObject.AddComponent<RectMask2D>();
+                    }
+                }
+            }
+        }
+    }
+
+    private void EnsureHeader()
+    {
+        if (headerText != null)
+        {
+            UpdateHeaderText();
+            return;
+        }
+
+        Transform existing = transform.Find("MapHeaderText");
+        if (existing != null)
+        {
+            headerText = existing.GetComponent<TextMeshProUGUI>();
+        }
+        else
+        {
+            GameObject headerObj = new GameObject("MapHeaderText");
+            headerObj.transform.SetParent(transform, false);
+            RectTransform rt = headerObj.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -25f);
+            rt.sizeDelta = new Vector2(0f, 60f);
+
+            headerText = headerObj.AddComponent<TextMeshProUGUI>();
+            headerText.alignment = TextAlignmentOptions.Center;
+            headerText.fontSize = 32f;
+            headerText.fontStyle = FontStyles.Bold;
+            headerText.color = new Color(0.95f, 0.9f, 0.7f, 1f);
+            headerText.raycastTarget = false;
+        }
+
+        UpdateHeaderText();
+    }
+
+    private void UpdateHeaderText()
+    {
+        if (headerText == null) return;
+        int plane = MapManager.Instance != null ? MapManager.Instance.currentPlane : 1;
+        string subtitle = isPeeking ? " (Peeking - Release Right-Click to Close)" : " - Select an Available Highlighted Node";
+        headerText.text = $"PLANE {plane} MAP{subtitle}";
+        headerText.transform.SetAsLastSibling();
     }
 
     private void ValidateContainers()
@@ -129,37 +221,90 @@ public class MapUI : MonoBehaviour
         {
             GameObject content = new GameObject("Content");
             content.transform.SetParent(transform, false);
+            content.AddComponent<RectTransform>();
             contentContainer = content.transform;
         }
         
-        // We no longer use a separate LineContainer to avoid coordinate issues.
-        // Lines will be drawn directly in Content, before nodes.
         lineContainer = contentContainer;
+    }
+
+    private void ConfigureContentLayout()
+    {
+        RectTransform rect = GetComponent<RectTransform>();
+        if (rect != null)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            rect.localScale = Vector3.one;
+        }
+
+        if (contentContainer == null || MapManager.Instance == null) return;
+
+        RectTransform contentRect = contentContainer.GetComponent<RectTransform>();
+        if (contentRect != null)
+        {
+            contentRect.anchorMin = new Vector2(0f, 0.5f); // Middle Left
+            contentRect.anchorMax = new Vector2(0f, 0.5f);
+            contentRect.pivot = new Vector2(0f, 0.5f);
+            contentRect.anchoredPosition = contentOffset;
+            
+            float width = 1200f;
+            float height = 800f;
+            var currentMap = MapManager.Instance.currentMap;
+            var config = MapManager.Instance.mapConfig;
+            if (currentMap != null && currentMap.Count > 0 && config != null)
+            {
+                float spacingX = Mathf.Max(config.nodeSpacingX, 160f);
+                float spacingY = Mathf.Max(config.nodeSpacingY, 130f);
+                width = ((currentMap.Count - 1) * spacingX) + (HorizontalPadding * 2f);
+                int maxNodes = 0;
+                foreach (var layer in currentMap) maxNodes = Mathf.Max(maxNodes, layer.Count);
+                height = Mathf.Max(600f, (maxNodes + 1) * spacingY + 200f);
+            }
+            contentRect.sizeDelta = new Vector2(width, height);
+        }
+
+        if (scrollRect != null && contentRect != null)
+        {
+            scrollRect.horizontal = true;
+            scrollRect.vertical = false;
+            scrollRect.content = contentRect;
+        }
+    }
+
+    private Vector2 GetNodeAnchoredPosition(MapNode node)
+    {
+        return new Vector2(node.position.x + HorizontalPadding, node.position.y);
     }
 
     private void ClearMap()
     {
         if (contentContainer != null)
         {
-            foreach (Transform child in contentContainer) 
+            for (int i = contentContainer.childCount - 1; i >= 0; i--)
             {
-                Destroy(child.gameObject);
+                Destroy(contentContainer.GetChild(i).gameObject);
             }
         }
         nodeUIs.Clear();
         lineImages.Clear();
     }
 
-
     private void DrawMap()
     {
+        if (MapManager.Instance == null || MapManager.Instance.currentMap == null) return;
         var map = MapManager.Instance.currentMap;
-        if (map == null) return;
+        var config = MapManager.Instance.mapConfig;
+        if (config == null) return;
         
         lineImages.Clear();
         
         // Load Hex Sprite
         Sprite hexSprite = Resources.Load<Sprite>("HexNode"); 
+        float spacingY = Mathf.Max(config.nodeSpacingY, 130f);
+        float nodeSize = Mathf.Clamp(spacingY * 0.68f, 80f, 120f);
 
         // 1. Spawn Nodes
         foreach (var layer in map)
@@ -170,7 +315,6 @@ public class MapUI : MonoBehaviour
                 {
                     GameObject obj = Instantiate(nodePrefab, contentContainer);
                     
-                    // Force Anchor/Pivot to Middle Left
                     RectTransform rect = obj.GetComponent<RectTransform>();
                     if (rect != null)
                     {
@@ -178,13 +322,9 @@ public class MapUI : MonoBehaviour
                         rect.anchorMax = new Vector2(0f, 0.5f);
                         rect.pivot = new Vector2(0.5f, 0.5f);
                         rect.localScale = Vector3.one;
-                        
-                        // Set size to match spacing (slightly smaller for padding)
-                        float size = MapManager.Instance.mapConfig.nodeSpacingY * 0.66f; 
-                        rect.sizeDelta = new Vector2(size, size);
+                        rect.sizeDelta = new Vector2(nodeSize, nodeSize);
+                        rect.anchoredPosition = GetNodeAnchoredPosition(node);
                     }
-                    
-                    obj.transform.localPosition = node.position;
                     
                     MapNodeUI ui = obj.GetComponent<MapNodeUI>();
                     if (ui != null)
@@ -195,14 +335,14 @@ public class MapUI : MonoBehaviour
                         // Set Hex Background
                         if (hexSprite != null && ui.hexImage != null)
                         {
-                             ui.hexImage.sprite = hexSprite;
+                            ui.hexImage.sprite = hexSprite;
                         }
                         
                         // Set Type Icon
                         Sprite iconSprite = null;
-                        if (MapManager.Instance.mapConfig.nodeIcons != null)
+                        if (config.nodeIcons != null)
                         {
-                            var iconData = MapManager.Instance.mapConfig.nodeIcons.Find(x => x.type == node.nodeType);
+                            var iconData = config.nodeIcons.Find(x => x.type == node.nodeType);
                             iconSprite = iconData.icon;
                         }
                         ui.SetIcon(iconSprite);
@@ -211,60 +351,45 @@ public class MapUI : MonoBehaviour
             }
         }
 
-        // 2. Draw History Lines (Only for completed/visited nodes)
+        // 2. Draw Connection Lines for the entire map
         RedrawLines();
         
-        // Scroll to bottom (start)
-        if (scrollRect != null) scrollRect.verticalNormalizedPosition = 0f;
+        // Scroll to start (Left)
+        if (scrollRect != null) scrollRect.horizontalNormalizedPosition = 0f;
     }
 
     public void RedrawLines()
     {
         // Clear existing lines
-        foreach(var img in lineImages.Values)
+        foreach (var img in lineImages.Values)
         {
             if (img != null) Destroy(img.gameObject);
         }
         lineImages.Clear();
 
+        if (MapManager.Instance == null || MapManager.Instance.currentMap == null) return;
         var map = MapManager.Instance.currentMap;
-        if (map == null) return;
+        if (linePrefab == null) return;
 
-        // Draw lines for visited paths
-        // A path is visited if 'start' is completed and 'end' is available/completed/locked(but visited?)
-        // Actually, we only draw lines that the player HAS taken.
-        // So we need to know the path history.
-        // Or simpler: If a node is completed, draw lines to its children that are ALSO completed or are the Current Node.
-        
         foreach (var layer in map)
         {
             foreach (var node in layer)
             {
-                if (node.isCompleted)
+                if (node.outgoingConnections == null) continue;
+
+                foreach (var connection in node.outgoingConnections)
                 {
-                    if (node.layerIndex + 1 < map.Count)
+                    if (connection.targetLayer >= 0 && connection.targetLayer < map.Count)
                     {
-                        // Iterate through outgoing connections
-                        foreach (var connection in node.outgoingConnections)
+                        var targetLayer = map[connection.targetLayer];
+                        if (connection.targetIndex >= 0 && connection.targetIndex < targetLayer.Count)
                         {
-                            if (connection.targetLayer < map.Count)
-                            {
-                                var targetLayer = map[connection.targetLayer];
-                                if (connection.targetIndex < targetLayer.Count)
-                                {
-                                    MapNode target = targetLayer[connection.targetIndex];
-                                    
-                                    // Draw line if target is the CURRENT node or is COMPLETED
-                                    if (target.isCompleted || target == MapManager.Instance.currentNode)
-                                    {
-                                        DrawLine(node, target, true);
-                                    }
-                                    else if (target.isAvailable && !target.isLocked)
-                                    {
-                                         DrawLine(node, target, false);
-                                    }
-                                }
-                            }
+                            MapNode target = targetLayer[connection.targetIndex];
+                            
+                            bool isCompletedPath = node.isCompleted && (target.isCompleted || target == MapManager.Instance.currentNode);
+                            bool isAvailableNextStep = (node == MapManager.Instance.currentNode) && target.isAvailable && !target.isLocked;
+
+                            DrawLine(node, target, isCompletedPath, isAvailableNextStep);
                         }
                     }
                 }
@@ -272,39 +397,43 @@ public class MapUI : MonoBehaviour
         }
     }
 
-    private void DrawLine(MapNode startNode, MapNode endNode, bool isHistory)
+    private void DrawLine(MapNode startNode, MapNode endNode, bool isCompletedPath, bool isAvailableNextStep)
     {
-        Vector2 start = startNode.position;
-        Vector2 end = endNode.position;
+        Vector2 start = GetNodeAnchoredPosition(startNode);
+        Vector2 end = GetNodeAnchoredPosition(endNode);
 
-        // Instantiate into contentContainer
         GameObject lineObj = Instantiate(linePrefab, contentContainer);
-        lineObj.transform.SetAsFirstSibling(); // Send to back
+        lineObj.transform.SetAsFirstSibling(); // Send behind nodes
         
         RectTransform rect = lineObj.GetComponent<RectTransform>();
-        
-        // Force Anchor/Pivot to Middle Left
-        rect.anchorMin = new Vector2(0f, 0.5f);
-        rect.anchorMax = new Vector2(0f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.localScale = Vector3.one;
-        
-        Vector2 dir = (end - start).normalized;
-        float distance = Vector2.Distance(start, end);
-        
-        // Apply offset
-        rect.localPosition = (start + lineOffset) + dir * distance * 0.5f;
-        rect.sizeDelta = new Vector2(distance, 5f); // Thickness
-        
-        float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-        rect.localRotation = Quaternion.Euler(0, 0, angle);
+        if (rect != null)
+        {
+            rect.anchorMin = new Vector2(0f, 0.5f);
+            rect.anchorMax = new Vector2(0f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.localScale = Vector3.one;
+            
+            Vector2 dir = (end - start).normalized;
+            float distance = Vector2.Distance(start, end);
+            
+            rect.anchoredPosition = (start + lineOffset) + dir * (distance * 0.5f);
+            float thickness = isCompletedPath ? 6f : (isAvailableNextStep ? 5f : 3.5f);
+            rect.sizeDelta = new Vector2(distance, thickness);
+            
+            float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+            rect.localRotation = Quaternion.Euler(0, 0, angle);
+        }
         
         Image img = lineObj.GetComponent<Image>();
         if (img != null)
         {
-            img.color = isHistory ? pathHighlightColor : dimmedLineColor;
-            // If it's a future path (not history), maybe make it very subtle
-            if (!isHistory) img.color = new Color(1, 1, 1, 0.05f); 
+            img.raycastTarget = false;
+            if (isCompletedPath)
+                img.color = pathHighlightColor;
+            else if (isAvailableNextStep)
+                img.color = defaultLineColor;
+            else
+                img.color = dimmedLineColor;
             
             lineImages[(startNode, endNode)] = img;
         }
@@ -318,84 +447,49 @@ public class MapUI : MonoBehaviour
         }
     }
 
-    // Highlight logic removed as per user request
     public void HighlightPath(MapNode startNode) { }
     public void ResetHighlight() { }
 
     public void Show()
     {
-        // Ensure CanvasGroup exists
         if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
         if (canvasGroup == null) canvasGroup = gameObject.AddComponent<CanvasGroup>();
 
-        gameObject.SetActive(true); // Ensure object is active for Update loop
-        transform.SetAsLastSibling(); // Bring to front
+        gameObject.SetActive(true);
+        transform.SetAsLastSibling();
         
-        // Show via CanvasGroup
-        canvasGroup.alpha = 1f;
-        SetInteractive(true); // Default to interactive
-        
-        // Ensure RectTransform stretches to fill screen
-        RectTransform rect = GetComponent<RectTransform>();
-        if (rect != null)
+        ApplyBackgroundStyle();
+        ValidateContainers();
+        ConfigureContentLayout();
+
+        if (nodeUIs.Count == 0 && MapManager.Instance != null && MapManager.Instance.currentMap != null)
         {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-            rect.localScale = Vector3.one;
+            DrawMap();
+        }
+        else
+        {
+            RefreshGridPositions();
         }
 
-        // Align Content to Middle Left for Horizontal Scrolling
-        if (contentContainer != null)
+        EnsureHeader();
+
+        canvasGroup.alpha = 1f;
+        SetInteractive(!isPeeking);
+        
+        foreach (var ui in nodeUIs)
         {
-            RectTransform contentRect = contentContainer.GetComponent<RectTransform>();
-            if (contentRect != null)
-            {
-                contentRect.anchorMin = new Vector2(0f, 0.5f); // Middle Left
-                contentRect.anchorMax = new Vector2(0f, 0.5f);
-                contentRect.pivot = new Vector2(0f, 0.5f);
-                contentRect.anchoredPosition = contentOffset; // Apply manual offset
-                
-                // Calculate Map Size
-                float width = 0;
-                float height = 0;
-                var currentMap = MapManager.Instance.currentMap;
-                if (currentMap != null && currentMap.Count > 0)
-                {
-                    width = (currentMap.Count) * MapManager.Instance.mapConfig.nodeSpacingX + 200f; // Add padding
-                    int maxNodes = 0;
-                    foreach(var layer in currentMap) maxNodes = Mathf.Max(maxNodes, layer.Count);
-                    height = maxNodes * MapManager.Instance.mapConfig.nodeSpacingY + 200f;
-                }
-                contentRect.sizeDelta = new Vector2(width, height);
-            }
+            if (ui != null) ui.UpdateVisuals();
         }
         
-        // Ensure background exists
-        Image bg = GetComponent<Image>();
-        if (bg == null)
+        if (scrollRect != null && MapManager.Instance != null && MapManager.Instance.currentNode == null) 
         {
-            bg = gameObject.AddComponent<Image>();
-            bg.color = new Color(0.1f, 0.1f, 0.1f, 0.95f); // Dark background
-        }
-        
-        // Refresh visuals
-        foreach(var ui in nodeUIs) ui.UpdateVisuals();
-        
-        // Scroll to start (Left)
-        if (scrollRect != null) 
-        {
-            scrollRect.horizontal = true;
-            scrollRect.vertical = false;
-            scrollRect.content = contentContainer.GetComponent<RectTransform>(); // Ensure content is assigned
             scrollRect.horizontalNormalizedPosition = 0f;
         }
     }
     
     public void Hide()
     {
-        // Hide via CanvasGroup but keep GameObject active for Update loop
+        isPeeking = false;
         if (canvasGroup != null)
         {
             canvasGroup.alpha = 0f;
@@ -403,55 +497,40 @@ public class MapUI : MonoBehaviour
         }
         else
         {
-            gameObject.SetActive(false); // Fallback
+            gameObject.SetActive(false);
         }
     }
 
     private void RefreshGridPositions()
     {
-        if (MapManager.Instance == null || MapManager.Instance.currentMap == null) return;
+        if (MapManager.Instance == null || MapManager.Instance.currentMap == null || MapManager.Instance.mapConfig == null) return;
         
-        // 1. Recalculate Data Positions
         if (MapManager.Instance.mapGenerator != null)
         {
             MapManager.Instance.mapGenerator.RecalculatePositions(MapManager.Instance.currentMap);
         }
 
-        // 2. Update UI Positions and Sizes
-        // User requested "gap of each node in the same column by half a node"
-        // If NodeHeight = H, Gap = 0.5H, Spacing = 1.5H.
-        // So H = Spacing / 1.5 = Spacing * 0.666f.
-        float size = MapManager.Instance.mapConfig.nodeSpacingY * 0.66f; 
+        ConfigureContentLayout();
+
+        float spacingY = Mathf.Max(MapManager.Instance.mapConfig.nodeSpacingY, 130f);
+        float nodeSize = Mathf.Clamp(spacingY * 0.68f, 80f, 120f);
         
         foreach (var ui in nodeUIs)
         {
             if (ui != null && ui.node != null)
             {
-                ui.transform.localPosition = ui.node.position;
-                
                 RectTransform rect = ui.GetComponent<RectTransform>();
                 if (rect != null)
                 {
-                    rect.sizeDelta = new Vector2(size, size);
+                    rect.anchorMin = new Vector2(0f, 0.5f);
+                    rect.anchorMax = new Vector2(0f, 0.5f);
+                    rect.pivot = new Vector2(0.5f, 0.5f);
+                    rect.sizeDelta = new Vector2(nodeSize, nodeSize);
+                    rect.anchoredPosition = GetNodeAnchoredPosition(ui.node);
                 }
             }
         }
         
-        // 3. Redraw Lines (since positions changed)
         RedrawLines();
-        
-        // 4. Update Content Size
-        if (contentContainer != null)
-        {
-            RectTransform contentRect = contentContainer.GetComponent<RectTransform>();
-            if (contentRect != null)
-            {
-                 float width = (MapManager.Instance.currentMap.Count) * MapManager.Instance.mapConfig.nodeSpacingX + 200f;
-                 int maxNodes = 0;
-                 foreach(var layer in MapManager.Instance.currentMap) maxNodes = Mathf.Max(maxNodes, layer.Count);
-                 float height = maxNodes * MapManager.Instance.mapConfig.nodeSpacingY + 200f;
-                 contentRect.sizeDelta = new Vector2(width, height);
-            }
-        }
     }
 }

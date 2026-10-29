@@ -14,6 +14,7 @@ public class ObjectPooler : MonoBehaviour
     }
 
     public List<Pool> pools;
+    [System.NonSerialized]
     public Dictionary<string, Queue<GameObject>> poolDictionary;
 
     void Awake()

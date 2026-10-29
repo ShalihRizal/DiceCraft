@@ -32,7 +32,7 @@ MonoBehaviour:
   luck: 0
   diceCritChance: 0
   passive: {fileID: 11400000, guid: cc2cb99db01fe774a8082b30176b219e, type: 2}
-  maxUpgradeLevel: 3
+  maxUpgradeLevel: 6
   canAttack: 1
   vfxIdle: {fileID: 0}
   vfxSpawn: {fileID: 0}

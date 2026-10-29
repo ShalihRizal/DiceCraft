@@ -674,7 +674,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: b9ba7d4c3c6c44f449beac0cf534c226, type: 3}
+  m_Sprite: {fileID: -5828572979540741922, guid: b9ba7d4c3c6c44f449beac0cf534c226, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -702,7 +702,7 @@ MonoBehaviour:
   selectButton: {fileID: 5594476121188577486}
   cardBackground: {fileID: 0}
   cardBorder: {fileID: 0}
-  commonSprite: {fileID: 21300000, guid: b9ba7d4c3c6c44f449beac0cf534c226, type: 3}
+  commonSprite: {fileID: -5828572979540741922, guid: b9ba7d4c3c6c44f449beac0cf534c226, type: 3}
   uncommonSprite: {fileID: 7341414485441842354, guid: db00711e08fc0c24188536cd33b99f76, type: 3}
   rareSprite: {fileID: 0}
   epicSprite: {fileID: 6299563302070223718, guid: 5a0e15b103f9f6f4d9af8e1ffc92f02c, type: 3}
