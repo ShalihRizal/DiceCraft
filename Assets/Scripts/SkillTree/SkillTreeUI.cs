@@ -17,10 +17,21 @@ public class SkillTreeUI : MonoBehaviour
     private RectTransform treeContainer;
     private RectTransform linesLayer;
     private RectTransform nodesLayer;
+    private RectTransform inventoryDock;
     private TextMeshProUGUI diceCounterText;
     private GameObject hudButtonObj;
     private TextMeshProUGUI hudButtonText;
     private Image hudButtonImage;
+
+    // Inventory Docking Cache
+    private Transform originalInventoryParent;
+    private Vector2 originalInventoryAnchoredPos;
+    private Vector2 originalInventorySizeDelta;
+    private Vector2 originalInventoryAnchorMin;
+    private Vector2 originalInventoryAnchorMax;
+    private Vector2 originalInventoryPivot;
+    private int originalInventorySiblingIndex;
+    private bool isInventoryDocked = false;
 
     private readonly List<SkillTreeNodeUI> nodeViews = new List<SkillTreeNodeUI>();
     private readonly List<GameObject> connectorLines = new List<GameObject>();
@@ -53,10 +64,16 @@ public class SkillTreeUI : MonoBehaviour
 
     private void OnDisable()
     {
+        UndockInventory();
         ProceduralSkillTreeManager.OnSkillTreeChanged -= RefreshUI;
         GameEvents.OnCombatStarted -= HandleCombatStarted;
         GameEvents.OnCombatEnded -= HandleCombatEnded;
         GameEvents.OnPreparationPhaseStarted -= HandlePrepStarted;
+    }
+
+    private void OnDestroy()
+    {
+        UndockInventory();
     }
 
     private void Update()
@@ -202,22 +219,92 @@ public class SkillTreeUI : MonoBehaviour
             BuildSkillTreeModal(canvas);
         }
 
+        modalRoot.transform.SetAsLastSibling();
         modalRoot.SetActive(true);
+        DockInventory();
         RefreshUI();
+        TooltipManager.Instance?.HideTooltip();
     }
 
     public void CloseSkillTree()
     {
+        UndockInventory();
         if (modalRoot != null)
         {
             modalRoot.SetActive(false);
         }
+        TooltipManager.Instance?.HideTooltip();
         AudioManager.Play(SFXType.ButtonClick, 0f);
+    }
+
+    private void DockInventory()
+    {
+        if (isInventoryDocked) return;
+
+        InventoryUI invUI = InventoryManager.Instance != null ? InventoryManager.Instance.inventoryUI : null;
+        if (invUI == null)
+        {
+            invUI = FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Include);
+        }
+        if (invUI == null) return;
+
+        RectTransform invRect = invUI.GetComponent<RectTransform>();
+        if (invRect == null || inventoryDock == null) return;
+
+        // Cache original hierarchy & transforms
+        originalInventoryParent = invRect.parent;
+        originalInventoryAnchoredPos = invRect.anchoredPosition;
+        originalInventorySizeDelta = invRect.sizeDelta;
+        originalInventoryAnchorMin = invRect.anchorMin;
+        originalInventoryAnchorMax = invRect.anchorMax;
+        originalInventoryPivot = invRect.pivot;
+        originalInventorySiblingIndex = invRect.GetSiblingIndex();
+
+        // Reparent into satchel dock inside the modal
+        invRect.SetParent(inventoryDock, false);
+        invRect.anchorMin = new Vector2(0.5f, 0.5f);
+        invRect.anchorMax = new Vector2(0.5f, 0.5f);
+        invRect.pivot = new Vector2(0.5f, 0.5f);
+        invRect.anchoredPosition = new Vector2(0f, 15f);
+        invRect.sizeDelta = new Vector2(340f, 340f);
+
+        invUI.gameObject.SetActive(true);
+        invUI.UpdateUI();
+        isInventoryDocked = true;
+    }
+
+    private void UndockInventory()
+    {
+        if (!isInventoryDocked) return;
+
+        InventoryUI invUI = InventoryManager.Instance != null ? InventoryManager.Instance.inventoryUI : null;
+        if (invUI == null)
+        {
+            invUI = FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Include);
+        }
+
+        if (invUI != null && originalInventoryParent != null)
+        {
+            RectTransform invRect = invUI.GetComponent<RectTransform>();
+            if (invRect != null)
+            {
+                invRect.SetParent(originalInventoryParent, false);
+                invRect.anchorMin = originalInventoryAnchorMin;
+                invRect.anchorMax = originalInventoryAnchorMax;
+                invRect.pivot = originalInventoryPivot;
+                invRect.anchoredPosition = originalInventoryAnchoredPos;
+                invRect.sizeDelta = originalInventorySizeDelta;
+                invRect.SetSiblingIndex(originalInventorySiblingIndex);
+                invUI.UpdateUI();
+            }
+        }
+
+        isInventoryDocked = false;
     }
 
     private void BuildSkillTreeModal(Canvas canvas)
     {
-        // 1. Semi-transparent backdrop that does NOT block inventory raycasts
+        // 1. Full-screen atmospheric modal backdrop that cleanly separates the UI and blocks all gameplay raycasts
         modalRoot = new GameObject("SkillTreeModal", typeof(RectTransform), typeof(Image));
         modalRoot.transform.SetParent(canvas.transform, false);
         modalRoot.transform.SetAsLastSibling();
@@ -229,31 +316,30 @@ public class SkillTreeUI : MonoBehaviour
         rootRect.offsetMax = Vector2.zero;
 
         Image bgImg = modalRoot.GetComponent<Image>();
-        bgImg.color = new Color(0.02f, 0.04f, 0.08f, 0.70f);
-        // Important: raycastTarget = false so dragging from the 4x4 inventory on the left is never blocked!
-        bgImg.raycastTarget = false;
+        bgImg.color = new Color(0.03f, 0.05f, 0.09f, 0.94f); // Deep frosted dark veil
+        bgImg.raycastTarget = true; // Blocks clicks and hovers to board dice and enemies!
 
-        // 2. Main Window Panel (Spacious 1040x650, offset to the right so left 4x4 inventory is 100% visible)
-        GameObject panel = new GameObject("TreePanel", typeof(RectTransform), typeof(Image), typeof(Outline));
-        panel.transform.SetParent(modalRoot.transform, false);
-        RectTransform panelRect = panel.GetComponent<RectTransform>();
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.anchoredPosition = new Vector2(130f, 0f);
-        panelRect.sizeDelta = new Vector2(1040f, 650f);
+        // 2. Master Unified Workbench Station (1560x780, centered)
+        GameObject workbench = new GameObject("WorkbenchContainer", typeof(RectTransform), typeof(Image), typeof(Outline));
+        workbench.transform.SetParent(modalRoot.transform, false);
+        RectTransform wbRect = workbench.GetComponent<RectTransform>();
+        wbRect.anchorMin = new Vector2(0.5f, 0.5f);
+        wbRect.anchorMax = new Vector2(0.5f, 0.5f);
+        wbRect.pivot = new Vector2(0.5f, 0.5f);
+        wbRect.anchoredPosition = Vector2.zero;
+        wbRect.sizeDelta = new Vector2(1560f, 780f);
 
-        Image panelImg = panel.GetComponent<Image>();
-        panelImg.color = new Color(0.06f, 0.09f, 0.14f, 0.98f);
-        panelImg.raycastTarget = true; // Catches clicks inside the panel
+        Image wbImg = workbench.GetComponent<Image>();
+        wbImg.color = new Color(0.06f, 0.08f, 0.13f, 0.98f);
+        wbImg.raycastTarget = true;
 
-        Outline pOutline = panel.GetComponent<Outline>();
-        pOutline.effectColor = new Color(0.35f, 0.65f, 0.95f, 0.95f);
-        pOutline.effectDistance = new Vector2(3f, -3f);
+        Outline wbOutline = workbench.GetComponent<Outline>();
+        wbOutline.effectColor = new Color(0.25f, 0.45f, 0.75f, 0.9f);
+        wbOutline.effectDistance = new Vector2(3f, -3f);
 
-        // 3. Header & Subtitle
+        // 3. Master Top Header & Subtitle
         GameObject headerGO = new GameObject("Header", typeof(RectTransform), typeof(TextMeshProUGUI));
-        headerGO.transform.SetParent(panel.transform, false);
+        headerGO.transform.SetParent(workbench.transform, false);
         RectTransform hRect = headerGO.GetComponent<RectTransform>();
         hRect.anchorMin = new Vector2(0f, 1f);
         hRect.anchorMax = new Vector2(1f, 1f);
@@ -262,36 +348,36 @@ public class SkillTreeUI : MonoBehaviour
         hRect.sizeDelta = new Vector2(-60f, 30f);
 
         TextMeshProUGUI hTmp = headerGO.GetComponent<TextMeshProUGUI>();
-        hTmp.text = "PROCEDURAL SKILL TREE";
+        hTmp.text = "ARCANE SKILL FORGE";
         hTmp.fontSize = 22f;
         hTmp.fontStyle = FontStyles.Bold;
         hTmp.alignment = TextAlignmentOptions.Center;
         hTmp.color = new Color(0.98f, 0.88f, 0.40f);
 
         GameObject subGO = new GameObject("Subtitle", typeof(RectTransform), typeof(TextMeshProUGUI));
-        subGO.transform.SetParent(panel.transform, false);
+        subGO.transform.SetParent(workbench.transform, false);
         RectTransform sRect = subGO.GetComponent<RectTransform>();
         sRect.anchorMin = new Vector2(0f, 1f);
         sRect.anchorMax = new Vector2(1f, 1f);
         sRect.pivot = new Vector2(0.5f, 1f);
-        sRect.anchoredPosition = new Vector2(0f, -44f);
+        sRect.anchoredPosition = new Vector2(0f, -42f);
         sRect.sizeDelta = new Vector2(-60f, 22f);
 
         TextMeshProUGUI sTmp = subGO.GetComponent<TextMeshProUGUI>();
-        sTmp.text = "Drag a <b>SkillDice</b> from your <b>Inventory</b> or the <b>Header Token</b> onto any <b>READY Socket</b> to roll & activate it!";
+        sTmp.text = "Socket SkillDice from your Satchel into the Tree to empower your abilities for this run.";
         sTmp.fontSize = 12f;
         sTmp.alignment = TextAlignmentOptions.Center;
         sTmp.color = new Color(0.75f, 0.85f, 0.95f);
 
-        // 4. Currency Badge + Draggable SkillDice Token
+        // 4. Currency Badge + Quick Draggable SkillDice Token
         GameObject diceBadgeGO = new GameObject("DiceBadge", typeof(RectTransform), typeof(Image), typeof(Outline), typeof(SkillDiceDragToken));
-        diceBadgeGO.transform.SetParent(panel.transform, false);
+        diceBadgeGO.transform.SetParent(workbench.transform, false);
         RectTransform dRect = diceBadgeGO.GetComponent<RectTransform>();
         dRect.anchorMin = new Vector2(0.5f, 1f);
         dRect.anchorMax = new Vector2(0.5f, 1f);
         dRect.pivot = new Vector2(0.5f, 1f);
-        dRect.anchoredPosition = new Vector2(0f, -70f);
-        dRect.sizeDelta = new Vector2(340f, 30f);
+        dRect.anchoredPosition = new Vector2(0f, -66f);
+        dRect.sizeDelta = new Vector2(340f, 28f);
 
         diceBadgeGO.GetComponent<Image>().color = new Color(0.12f, 0.17f, 0.28f, 0.98f);
         Outline dOutline = diceBadgeGO.GetComponent<Outline>();
@@ -313,16 +399,110 @@ public class SkillTreeUI : MonoBehaviour
         diceCounterText.color = Color.white;
         diceCounterText.raycastTarget = false;
 
-        // 5. Node Canvas Area
+        // 5. Left Pane: Dice Satchel Dock (Seamlessly houses the 4x4 Inventory)
+        GameObject satchelDockGO = new GameObject("SatchelDock", typeof(RectTransform), typeof(Image), typeof(Outline));
+        satchelDockGO.transform.SetParent(workbench.transform, false);
+        inventoryDock = satchelDockGO.GetComponent<RectTransform>();
+        inventoryDock.anchorMin = new Vector2(0f, 0f);
+        inventoryDock.anchorMax = new Vector2(0f, 1f);
+        inventoryDock.pivot = new Vector2(0f, 0.5f);
+        inventoryDock.anchoredPosition = new Vector2(25f, -22f);
+        inventoryDock.sizeDelta = new Vector2(380f, -95f);
+
+        Image dockImg = satchelDockGO.GetComponent<Image>();
+        dockImg.color = new Color(0.08f, 0.11f, 0.17f, 0.96f);
+        dockImg.raycastTarget = true;
+
+        Outline dockOutline = satchelDockGO.GetComponent<Outline>();
+        dockOutline.effectColor = new Color(0.28f, 0.46f, 0.72f, 0.8f);
+        dockOutline.effectDistance = new Vector2(2f, -2f);
+
+        // Satchel Header
+        GameObject satchelHeaderGO = new GameObject("SatchelHeader", typeof(RectTransform), typeof(TextMeshProUGUI));
+        satchelHeaderGO.transform.SetParent(satchelDockGO.transform, false);
+        RectTransform shRect = satchelHeaderGO.GetComponent<RectTransform>();
+        shRect.anchorMin = new Vector2(0f, 1f);
+        shRect.anchorMax = new Vector2(1f, 1f);
+        shRect.pivot = new Vector2(0.5f, 1f);
+        shRect.anchoredPosition = new Vector2(0f, -12f);
+        shRect.sizeDelta = new Vector2(-20f, 40f);
+
+        TextMeshProUGUI shText = satchelHeaderGO.GetComponent<TextMeshProUGUI>();
+        shText.text = "<b><color=#FFD700>[ DICE SATCHEL ]</color></b>\n<size=11><color=#7A8FA8>4x4 Inventory Container</color></size>";
+        shText.fontSize = 15f;
+        shText.alignment = TextAlignmentOptions.Center;
+        shText.lineSpacing = -10f;
+
+        // Satchel Instruction Box
+        GameObject satchelHintGO = new GameObject("SatchelHint", typeof(RectTransform), typeof(Image), typeof(Outline));
+        satchelHintGO.transform.SetParent(satchelDockGO.transform, false);
+        RectTransform shintRect = satchelHintGO.GetComponent<RectTransform>();
+        shintRect.anchorMin = new Vector2(0.5f, 0f);
+        shintRect.anchorMax = new Vector2(0.5f, 0f);
+        shintRect.pivot = new Vector2(0.5f, 0f);
+        shintRect.anchoredPosition = new Vector2(0f, 16f);
+        shintRect.sizeDelta = new Vector2(340f, 65f);
+
+        satchelHintGO.GetComponent<Image>().color = new Color(0.05f, 0.12f, 0.20f, 0.9f);
+        Outline shintOutline = satchelHintGO.GetComponent<Outline>();
+        shintOutline.effectColor = new Color(0.35f, 0.70f, 0.95f, 0.7f);
+        shintOutline.effectDistance = new Vector2(1.5f, -1.5f);
+
+        GameObject shintTextGO = new GameObject("HintText", typeof(RectTransform), typeof(TextMeshProUGUI));
+        shintTextGO.transform.SetParent(satchelHintGO.transform, false);
+        RectTransform shtRect = shintTextGO.GetComponent<RectTransform>();
+        shtRect.anchorMin = Vector2.zero;
+        shtRect.anchorMax = Vector2.one;
+        shtRect.offsetMin = new Vector2(10f, 6f);
+        shtRect.offsetMax = new Vector2(-10f, -6f);
+
+        TextMeshProUGUI shtText = shintTextGO.GetComponent<TextMeshProUGUI>();
+        shtText.text = "<b><color=#55CCFF>DRAG SKILLDICE →</color></b>\n<size=11><color=#A8C6E8>Drop onto any READY socket to roll 1-6 pip & permanently amplify your stats!</color></size>";
+        shtText.fontSize = 12f;
+        shtText.alignment = TextAlignmentOptions.Center;
+
+        // 6. Connective Visual Conduit (Between Satchel and Forge)
+        GameObject conduitGO = new GameObject("ConduitBridge", typeof(RectTransform), typeof(TextMeshProUGUI));
+        conduitGO.transform.SetParent(workbench.transform, false);
+        RectTransform cRect = conduitGO.GetComponent<RectTransform>();
+        cRect.anchorMin = new Vector2(0f, 0.5f);
+        cRect.anchorMax = new Vector2(0f, 0.5f);
+        cRect.pivot = new Vector2(0.5f, 0.5f);
+        cRect.anchoredPosition = new Vector2(416f, 0f);
+        cRect.sizeDelta = new Vector2(24f, 320f);
+
+        TextMeshProUGUI cText = conduitGO.GetComponent<TextMeshProUGUI>();
+        cText.text = ">\n>\n>\n>\n>\n>\n>";
+        cText.fontSize = 20f;
+        cText.fontStyle = FontStyles.Bold;
+        cText.alignment = TextAlignmentOptions.Center;
+        cText.color = new Color(0.35f, 0.75f, 1f, 0.85f);
+
+        // 7. Right Pane: Skill Tree Forge Area
         GameObject canvasArea = new GameObject("NodeCanvas", typeof(RectTransform));
-        canvasArea.transform.SetParent(panel.transform, false);
+        canvasArea.transform.SetParent(workbench.transform, false);
         treeContainer = canvasArea.GetComponent<RectTransform>();
         treeContainer.anchorMin = new Vector2(0f, 0f);
         treeContainer.anchorMax = new Vector2(1f, 1f);
-        treeContainer.offsetMin = new Vector2(20f, 48f);
-        treeContainer.offsetMax = new Vector2(-20f, -105f);
+        treeContainer.offsetMin = new Vector2(440f, 55f);
+        treeContainer.offsetMax = new Vector2(-25f, -95f);
 
-        // Layer 0: Connector Lines Layer (Always renders behind node cards)
+        // Category Legend
+        GameObject legendGO = new GameObject("CategoryLegend", typeof(RectTransform), typeof(TextMeshProUGUI));
+        legendGO.transform.SetParent(treeContainer, false);
+        RectTransform legRect = legendGO.GetComponent<RectTransform>();
+        legRect.anchorMin = new Vector2(0.5f, 1f);
+        legRect.anchorMax = new Vector2(0.5f, 1f);
+        legRect.pivot = new Vector2(0.5f, 1f);
+        legRect.anchoredPosition = new Vector2(0f, -6f);
+        legRect.sizeDelta = new Vector2(600f, 22f);
+
+        TextMeshProUGUI legTmp = legendGO.GetComponent<TextMeshProUGUI>();
+        legTmp.text = "<color=#40A0FF><b>[STAT]</b></color>    <color=#FF8C30><b>[ELEMENTAL]</b></color>    <color=#33E075><b>[UTILITY]</b></color>    <color=#D060FF><b>[KEYSTONE]</b></color>";
+        legTmp.fontSize = 11.5f;
+        legTmp.alignment = TextAlignmentOptions.Center;
+
+        // Layer 0: Connector Lines Layer
         GameObject linesLayerGO = new GameObject("LinesLayer", typeof(RectTransform));
         linesLayerGO.transform.SetParent(treeContainer, false);
         linesLayer = linesLayerGO.GetComponent<RectTransform>();
@@ -331,7 +511,7 @@ public class SkillTreeUI : MonoBehaviour
         linesLayer.offsetMin = Vector2.zero;
         linesLayer.offsetMax = Vector2.zero;
 
-        // Layer 1: Nodes Layer (Always renders in front of connector lines)
+        // Layer 1: Nodes Layer
         GameObject nodesLayerGO = new GameObject("NodesLayer", typeof(RectTransform));
         nodesLayerGO.transform.SetParent(treeContainer, false);
         nodesLayer = nodesLayerGO.GetComponent<RectTransform>();
@@ -340,15 +520,15 @@ public class SkillTreeUI : MonoBehaviour
         nodesLayer.offsetMin = Vector2.zero;
         nodesLayer.offsetMax = Vector2.zero;
 
-        // 6. Close Button
+        // 8. Close / Return Button
         GameObject closeBtn = new GameObject("CloseButton", typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
-        closeBtn.transform.SetParent(panel.transform, false);
+        closeBtn.transform.SetParent(workbench.transform, false);
         RectTransform cbRect = closeBtn.GetComponent<RectTransform>();
         cbRect.anchorMin = new Vector2(0.5f, 0f);
         cbRect.anchorMax = new Vector2(0.5f, 0f);
         cbRect.pivot = new Vector2(0.5f, 0f);
-        cbRect.anchoredPosition = new Vector2(0f, 10f);
-        cbRect.sizeDelta = new Vector2(180f, 32f);
+        cbRect.anchoredPosition = new Vector2(0f, 12f);
+        cbRect.sizeDelta = new Vector2(220f, 32f);
 
         closeBtn.GetComponent<Image>().color = new Color(0.18f, 0.24f, 0.35f, 0.95f);
         Outline cOutline = closeBtn.GetComponent<Outline>();
@@ -365,7 +545,7 @@ public class SkillTreeUI : MonoBehaviour
         cbText.fontSize = 13.5f;
         cbText.fontStyle = FontStyles.Bold;
         cbText.alignment = TextAlignmentOptions.Center;
-        cbText.text = "RETURN (ESC)";
+        cbText.text = "RETURN TO COMBAT (ESC)";
 
         closeBtn.GetComponent<Button>().onClick.AddListener(CloseSkillTree);
     }
@@ -388,6 +568,10 @@ public class SkillTreeUI : MonoBehaviour
         }
 
         UpdateHUDButtonState();
+        if (InventoryManager.Instance != null && InventoryManager.Instance.inventoryUI != null)
+        {
+            InventoryManager.Instance.inventoryUI.UpdateUI();
+        }
 
         if (ProceduralSkillTreeManager.Instance == null) return;
         ProceduralSkillTreeManager.Instance.InitializeTreeIfEmpty();

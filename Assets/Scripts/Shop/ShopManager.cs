@@ -26,6 +26,7 @@ public class ShopManager : MonoBehaviour
     public Button closeButton;
     public GameObject shopRootUI; // The entire UI (Background, Title, etc.)
     public Transform shopContentContainer; // Where items are spawned
+    public bool IsShopActive => (shopRootUI != null && shopRootUI.activeInHierarchy) || (shopContentContainer != null && shopContentContainer.gameObject.activeInHierarchy);
 
     private void Awake()
     {
@@ -135,9 +136,14 @@ public class ShopManager : MonoBehaviour
         GenerateDiceOffers();
         GenerateRelicOffers();
 
-        if (shopRootUI != null) shopRootUI.SetActive(true);
+        if (shopRootUI != null)
+        {
+            shopRootUI.SetActive(true);
+            shopRootUI.transform.SetAsLastSibling();
+        }
         else if (shopContentContainer != null) shopContentContainer.gameObject.SetActive(true);
         
+        TooltipManager.Instance?.HideTooltip();
         DisplayShop();
     }
 
@@ -447,6 +453,7 @@ public class ShopManager : MonoBehaviour
 
     public void HideShop()
     {
+        TooltipManager.Instance?.HideTooltip();
         if (shopRootUI != null) shopRootUI.SetActive(false);
         else if (shopContentContainer != null) shopContentContainer.gameObject.SetActive(false);
     }

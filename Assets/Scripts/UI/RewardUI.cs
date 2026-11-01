@@ -12,14 +12,28 @@ public class RewardUI : MonoBehaviour
     public Button minimizeButton;
     public Button openButton;
 
+    public static RewardUI Instance { get; private set; }
+    public bool IsOpen => gameObject.activeInHierarchy && canvasGroup != null && canvasGroup.alpha > 0.05f && hasPendingRewards;
+
     private CanvasGroup canvasGroup;
     private bool hasPendingRewards = false;
     public bool HasPendingRewards => hasPendingRewards;
 
     void Awake()
     {
+        if (Instance == null) Instance = this;
         canvasGroup = GetComponent<CanvasGroup>();
         if (canvasGroup == null) canvasGroup = gameObject.AddComponent<CanvasGroup>();
+
+        if (panel != null)
+        {
+            Image panelImg = panel.GetComponent<Image>();
+            if (panelImg != null)
+            {
+                panelImg.color = new Color(0.03f, 0.05f, 0.09f, 0.96f);
+                panelImg.raycastTarget = true;
+            }
+        }
     }
 
     void Start()
@@ -56,6 +70,8 @@ public class RewardUI : MonoBehaviour
     public void ShowRewards(List<RewardManager.RewardOption> options, int skipGold, int rerollCost)
     {
         hasPendingRewards = true;
+        transform.SetAsLastSibling();
+        TooltipManager.Instance?.HideTooltip();
         
         // Show via CanvasGroup
         if (canvasGroup != null)
@@ -113,6 +129,7 @@ public class RewardUI : MonoBehaviour
     public void Hide()
     {
         hasPendingRewards = false;
+        TooltipManager.Instance?.HideTooltip();
         
         // Hide via CanvasGroup
         if (canvasGroup != null)

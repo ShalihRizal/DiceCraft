@@ -219,6 +219,9 @@ public class Enemy : MonoBehaviour
 
     void OnMouseEnter()
     {
+        if (TooltipManager.IsAnyModalOverlayActive()) return;
+        if (UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) return;
+
         if (TooltipManager.Instance != null)
         {
             TooltipManager.Instance.ShowTooltip(this, transform.position);
@@ -226,6 +229,14 @@ public class Enemy : MonoBehaviour
     }
 
     void OnMouseExit()
+    {
+        if (TooltipManager.Instance != null)
+        {
+            TooltipManager.Instance.HideTooltip();
+        }
+    }
+
+    void OnDisable()
     {
         if (TooltipManager.Instance != null)
         {

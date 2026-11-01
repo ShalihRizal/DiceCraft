@@ -88,6 +88,9 @@ public class LootPickup : MonoBehaviour
 
     void OnMouseEnter()
     {
+        if (TooltipManager.IsAnyModalOverlayActive()) return;
+        if (UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) return;
+
         if (TooltipManager.Instance != null && !collected)
         {
             TooltipManager.Instance.ShowTooltip(lootDrop, transform.position);

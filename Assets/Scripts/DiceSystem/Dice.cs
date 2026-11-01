@@ -447,9 +447,14 @@ public class Dice : MonoBehaviour
     // =========================
     private void OnMouseEnter()
     {
-        // 🛑 Block interaction if mouse is over UI (e.g. Reward Screen, Inventory)
+        // 🛑 Block interaction if any modal overlay (Skill Tree, Map, Reward/Perk, Run Summary) is active
+        if (TooltipManager.IsAnyModalOverlayActive()) return;
+
+        // 🛑 Block interaction if mouse is over UI (e.g. Reward Screen, Inventory, Skill Tree)
         if (UnityEngine.EventSystems.EventSystem.current != null)
         {
+            if (UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) return;
+
             // Don't show tooltips during Reward Phase (focus on rewards)
             if (GameManager.Instance != null && GameManager.Instance.IsRewardPhaseActive)
             {
@@ -490,7 +495,6 @@ public class Dice : MonoBehaviour
                                 currentName == "CurrencyUI" || 
                                 currentName == "DayHourUI" ||
                                 currentName == "RerollButton" || 
-                                currentName == "RewardPanel" ||
                                 currentName.Contains("FloatingText")) // Ignore floating damage numbers
                             {
                                 isIgnored = true;

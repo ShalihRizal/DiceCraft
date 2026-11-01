@@ -9,6 +9,41 @@ public class TooltipManager : MonoBehaviour
 
     public GameObject tooltipPrefab;
     private DiceTooltip tooltipInstance;
+    private object currentTooltipOwner;
+
+    /// <summary>
+    /// Centralized registry checking if any full-screen or modal overlay
+    /// (Skill Tree, Map, Reward/Perk selection, Victory/Defeat summary, Shop) is active.
+    /// Used across the engine to suppress gameplay board tooltips and raycast bleed.
+    /// </summary>
+    public static bool IsAnyModalOverlayActive()
+    {
+        // 1. Skill Tree Modal
+        if (SkillTreeUI.Instance != null && SkillTreeUI.Instance.IsOpen)
+            return true;
+
+        // 2. Map Screen / Peek
+        if (MapUI.Instance != null && MapUI.Instance.IsOpen)
+            return true;
+        if (GameManager.Instance != null && GameManager.Instance.IsMapActive)
+            return true;
+
+        // 3. Reward / Perk Selection
+        if (RewardUI.Instance != null && RewardUI.Instance.IsOpen)
+            return true;
+        if (GameManager.Instance != null && GameManager.Instance.IsRewardPhaseActive)
+            return true;
+
+        // 4. Run Summary (Victory / Defeat)
+        if (RunSummaryManager.IsSummaryActive)
+            return true;
+
+        // 5. Shop UI
+        if (ShopManager.Instance != null && ShopManager.Instance.IsShopActive)
+            return true;
+
+        return false;
+    }
 
     void Awake()
     {
@@ -22,12 +57,22 @@ public class TooltipManager : MonoBehaviour
     {
         if (tooltipInstance != null && tooltipInstance.gameObject.activeSelf)
         {
+            // If a modal overlay opened, immediately dismiss any gameplay/world tooltips
+            if (IsAnyModalOverlayActive() && (currentTooltipOwner is Dice || currentTooltipOwner is Enemy || currentTooltipOwner is LootDrop))
+            {
+                HideTooltip();
+                return;
+            }
+
             SetTooltipPosition(Vector3.zero); // Argument is ignored now
         }
     }
 
     public void ShowTooltip(Dice dice, Vector3 worldPosition)
     {
+        if (IsAnyModalOverlayActive()) return;
+        currentTooltipOwner = dice;
+
         EnsureTooltipInstance();
         if (tooltipInstance == null) return;
 
@@ -37,6 +82,7 @@ public class TooltipManager : MonoBehaviour
 
     public void ShowTooltip(RuntimeDiceData runtimeData, Vector3 worldPosition)
     {
+        currentTooltipOwner = runtimeData;
         EnsureTooltipInstance();
         if (tooltipInstance == null) return;
 
@@ -46,6 +92,7 @@ public class TooltipManager : MonoBehaviour
 
     public void ShowTooltip(DiceData data, Vector3 worldPosition)
     {
+        currentTooltipOwner = data;
         EnsureTooltipInstance();
         if (tooltipInstance == null) return;
 
@@ -55,6 +102,9 @@ public class TooltipManager : MonoBehaviour
 
     public void ShowUpgradePreview(DiceData data, int currentLevel, RuntimeDiceData currentRuntime, Dice targetDice, Vector3 worldPosition)
     {
+        if (IsAnyModalOverlayActive()) return;
+        currentTooltipOwner = targetDice;
+
         EnsureTooltipInstance();
         if (tooltipInstance == null) return;
 
@@ -64,6 +114,9 @@ public class TooltipManager : MonoBehaviour
 
     public void ShowJokerSwapPreview(Dice targetDice, Vector3 worldPosition)
     {
+        if (IsAnyModalOverlayActive()) return;
+        currentTooltipOwner = targetDice;
+
         EnsureTooltipInstance();
         if (tooltipInstance == null) return;
 
@@ -73,6 +126,7 @@ public class TooltipManager : MonoBehaviour
 
     public void ShowTooltip(RelicData relic, Vector3 worldPosition)
     {
+        currentTooltipOwner = relic;
         EnsureTooltipInstance();
         if (tooltipInstance == null) return;
 
@@ -90,7 +144,9 @@ public class TooltipManager : MonoBehaviour
 
     public void ShowTooltip(Enemy enemy, Vector3 worldPosition)
     {
+        if (IsAnyModalOverlayActive()) return;
         if (enemy == null || enemy.enemyData == null) return;
+        currentTooltipOwner = enemy;
 
         EnsureTooltipInstance();
         if (tooltipInstance == null) return;
@@ -225,6 +281,9 @@ public class TooltipManager : MonoBehaviour
 
     public void ShowTooltip(LootDrop loot, Vector3 worldPosition)
     {
+        if (IsAnyModalOverlayActive()) return;
+        currentTooltipOwner = loot;
+
         EnsureTooltipInstance();
         if (tooltipInstance == null) return;
 
@@ -439,6 +498,7 @@ public class TooltipManager : MonoBehaviour
 
     public void HideTooltip()
     {
+        currentTooltipOwner = null;
         if (tooltipInstance != null)
             tooltipInstance.gameObject.SetActive(false);
     }

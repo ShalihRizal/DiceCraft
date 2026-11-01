@@ -23,6 +23,9 @@ public class MapUI : MonoBehaviour
     private List<MapNodeUI> nodeUIs = new List<MapNodeUI>();
     private Dictionary<(MapNode, MapNode), Image> lineImages = new Dictionary<(MapNode, MapNode), Image>();
     
+    public static MapUI Instance { get; private set; }
+    public bool IsOpen => gameObject.activeInHierarchy && canvasGroup != null && canvasGroup.alpha > 0.05f;
+
     private CanvasGroup canvasGroup;
     private bool isPeeking = false;
     private TextMeshProUGUI headerText;
@@ -33,6 +36,7 @@ public class MapUI : MonoBehaviour
 
     private void Awake()
     {
+        if (Instance == null) Instance = this;
         canvasGroup = GetComponent<CanvasGroup>();
         if (canvasGroup == null) canvasGroup = gameObject.AddComponent<CanvasGroup>();
         ApplyBackgroundStyle();
@@ -137,7 +141,8 @@ public class MapUI : MonoBehaviour
             bg = gameObject.AddComponent<Image>();
         }
         bg.sprite = null;
-        bg.color = new Color(0.08f, 0.11f, 0.17f, 0.98f); // Rich dark slate background
+        bg.color = new Color(0.04f, 0.07f, 0.12f, 0.98f); // Rich dark slate background
+        bg.raycastTarget = true;
 
         if (scrollRect == null)
         {
@@ -459,6 +464,7 @@ public class MapUI : MonoBehaviour
 
         gameObject.SetActive(true);
         transform.SetAsLastSibling();
+        TooltipManager.Instance?.HideTooltip();
         
         ApplyBackgroundStyle();
         ValidateContainers();
@@ -492,6 +498,7 @@ public class MapUI : MonoBehaviour
     public void Hide()
     {
         isPeeking = false;
+        TooltipManager.Instance?.HideTooltip();
         if (canvasGroup != null)
         {
             canvasGroup.alpha = 0f;
