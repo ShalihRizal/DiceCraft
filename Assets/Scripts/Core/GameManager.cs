@@ -411,8 +411,8 @@ public class GameManager : MonoBehaviour
         cardOutline.effectColor = new Color(0.95f, 0.78f, 0.25f, 0.9f);
         cardOutline.effectDistance = new Vector2(3f, -3f);
 
-        // Soul Shards Top-Right Pill
-        GameObject shardsBadge = new GameObject("SoulShardsBadge", typeof(RectTransform), typeof(Image), typeof(Outline));
+        // SkillDice Top-Right Pill
+        GameObject shardsBadge = new GameObject("SkillDiceBadge", typeof(RectTransform), typeof(Image), typeof(Outline));
         shardsBadge.transform.SetParent(card.transform, false);
         RectTransform sbRect = shardsBadge.GetComponent<RectTransform>();
         sbRect.anchorMin = new Vector2(1f, 1f);
@@ -640,7 +640,7 @@ public class GameManager : MonoBehaviour
         int shards = MetaProgressionManager.Instance.Data.soulShards;
         if (menuShardsText != null)
         {
-            menuShardsText.text = $"SOUL SHARDS: {shards}";
+            menuShardsText.text = $"SKILLDICE: {shards}";
         }
 
         if (deckSelectorText != null)
@@ -655,8 +655,8 @@ public class GameManager : MonoBehaviour
             if (equipped) statusTag = "<color=#4DFF88>[EQUIPPED]</color>";
             else if (unlocked) statusTag = "<color=#88D8FF>[CLICK TO EQUIP]</color>";
             else statusTag = shards >= d.unlockCost
-                ? $"<color=#FFD700>[UNLOCK: {d.unlockCost} Shards]</color>"
-                : $"<color=#FF7777>[LOCKED: {d.unlockCost} Shards]</color>";
+                ? $"<color=#FFD700>[UNLOCK: {d.unlockCost} SkillDice]</color>"
+                : $"<color=#FF7777>[LOCKED: {d.unlockCost} SkillDice]</color>";
 
             deckSelectorText.text = $"<b>{d.name}</b>  {statusTag}\n<size=12><color=#C8D8F0>{d.description}</color></size>";
             if (deckSelectorBg != null)
@@ -753,12 +753,12 @@ public class GameManager : MonoBehaviour
             "2. <b>Merge & Upgrade:</b> Drag two identical dice of the same pip tier together to merge them (+120% Base DMG & faster Fire Rate, up to 6 Pips).\n\n" +
             "3. <b>Synergies & Positioning:</b> Place <b>Anemo Dice</b> (+Atk Speed) and <b>Assassin Dice</b> (+Crit%) next to carry dice. Swap <b>Joker Dice</b> onto any dice to copy it!\n\n" +
             "4. <b>Shop Lock & Campfire Forge:</b> Click <b>LOCK</b> on Shop cards to save offers across rerolls & visits, and pick the exact dice you want to upgrade at Campfires.\n\n" +
-            "5. <b>Soul Shards & Workshop:</b> Earn Soul Shards every run and from Achievements to unlock permanent Workshop upgrades and Starter Decks!";
+            "5. <b>SkillDice & Workshop:</b> Earn SkillDice every run and from Achievements to unlock permanent Workshop upgrades and Starter Decks!";
     }
 
     private void BuildWorkshopSubModal(Transform cardTransform)
     {
-        workshopPanel = CreateMenuSubModalFrame(cardTransform, "WorkshopModal", "SOUL SHARD WORKSHOP", new Color(0.82f, 0.62f, 1f, 0.95f), out Transform content);
+        workshopPanel = CreateMenuSubModalFrame(cardTransform, "WorkshopModal", "SKILLDICE WORKSHOP", new Color(0.82f, 0.62f, 1f, 0.95f), out Transform content);
         VerticalLayoutGroup vlg = content.gameObject.AddComponent<VerticalLayoutGroup>();
         vlg.spacing = 10f;
         vlg.childControlWidth = true;
@@ -781,7 +781,7 @@ public class GameManager : MonoBehaviour
         balGO.transform.SetParent(workshopListRoot, false);
         balGO.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 26f);
         TextMeshProUGUI balTmp = balGO.GetComponent<TextMeshProUGUI>();
-        balTmp.text = $"Available Soul Shards: <color=#FFD700><b>{MetaProgressionManager.Instance.Data.soulShards}</b></color>  <size=12><color=#A8C8FF>(Applies on Start Fresh Run)</color></size>";
+        balTmp.text = $"Available SkillDice: <color=#FFD700><b>{MetaProgressionManager.Instance.Data.soulShards}</b></color>  <size=12><color=#A8C8FF>(Applies on Start Fresh Run)</color></size>";
         balTmp.fontSize = 15f;
         balTmp.alignment = TextAlignmentOptions.Center;
         balTmp.color = Color.white;
@@ -906,7 +906,7 @@ public class GameManager : MonoBehaviour
 
             string badge = unlocked
                 ? "<color=#4DFF88>[UNLOCKED]</color>"
-                : $"<color=#FFD700>[+{ach.shardReward} Shards]</color>";
+                : $"<color=#FFD700>[+{ach.shardReward} SkillDice]</color>";
 
             TextMeshProUGUI tmp = txtGO.GetComponent<TextMeshProUGUI>();
             tmp.text = $"<b>{ach.title}</b> {badge}\n<size=12><color=#C0D0E8>{ach.description}</color></size>";

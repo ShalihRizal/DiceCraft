@@ -198,11 +198,40 @@ public static class CombatBalanceValidationTests
         nodeUI.Initialize(testNode, null);
         // Verify no missing glyphs in formatting
         Assert.IsFalse(testNode.title.Contains("\U0001F3B2"));
+        Assert.IsFalse(testNode.title.Contains("\u2605"));
+
+        // Bare click must NOT unlock
+        testNode.isUnlocked = false;
+        nodeUI.OnNodeClicked();
+        Assert.IsFalse(testNode.isUnlocked, "Clicking node directly must NOT unlock without dragging SkillDice");
+
+        // Drag socket unlock
+        bool unlocked = nodeUI.TryUnlockViaSkillDice();
+        Assert.IsTrue(unlocked, "TryUnlockViaSkillDice should succeed for root node");
+        Assert.IsTrue(testNode.isUnlocked, "Node must be marked unlocked after SkillDice insertion");
+        Assert.IsTrue(testNode.rolledPip >= 1 && testNode.rolledPip <= 6, "Rolled pip must be within 1..6");
 
         Object.DestroyImmediate(nodeTestGO);
-        Debug.Log("PASS 10: SkillNodeView RectTransform initialization and glyph safety validated.");
+        Debug.Log("PASS 10: SkillNodeView drag-to-socket unlocking, click safety, and glyph cleanliness validated.");
 
-        Debug.Log("==== ALL 10 VALIDATION SUITES PASSED CLEANLY! ====");
+        // Test 11: Tree Layout Spacing Geometry (No Horizontal Overlap)
+        GameObject treeManagerGO = new GameObject("TreeManagerTest");
+        ProceduralSkillTreeManager tm = treeManagerGO.AddComponent<ProceduralSkillTreeManager>();
+        tm.GenerateNewTree(12345);
+
+        // Verify Tier 2 (6 nodes) has sufficient spacing (> 146px card width)
+        var t2Nodes = tm.treeNodes.FindAll(n => n.tier == 2);
+        t2Nodes.Sort((a, b) => a.uiPosition.x.CompareTo(b.uiPosition.x));
+        for (int i = 1; i < t2Nodes.Count; i++)
+        {
+            float deltaX = t2Nodes[i].uiPosition.x - t2Nodes[i - 1].uiPosition.x;
+            Assert.IsTrue(deltaX >= 160f, $"Tier 2 nodes must have >= 160px center spacing to avoid collision (was {deltaX}px)");
+        }
+
+        Object.DestroyImmediate(treeManagerGO);
+        Debug.Log("PASS 11: Skill Tree tier geometry and non-overlapping clearance validated.");
+
+        Debug.Log("==== ALL 11 VALIDATION SUITES PASSED CLEANLY! ====");
     }
 }
 #endif

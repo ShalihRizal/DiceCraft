@@ -169,7 +169,7 @@ public class RunSummaryManager : MonoBehaviour
             $"<color=#88CCFF>Enemies Defeated:</color> <b>{kills}</b>      |      <color=#88CCFF>Dice Merged:</color> <b>{merges}</b>\n" +
             $"<color=#88CCFF>Relics Collected:</color> <b>{relicsCount}</b>      |      <color=#88CCFF>Gold Remaining:</color> <b>{gold}g</b>" +
             (mutations > 0 ? $"      |      <color=#FF8899>Adaptations Beaten:</color> <b>{mutations}</b>\n\n" : "\n\n") +
-            $"<size=20><color=#FFD700><b>Soul Shards Earned: +{shardsEarned}</b></color></size>  <size=14><color=#77BBDD>(Total: {totalShards})</color></size>";
+            $"<size=20><color=#FFD700><b>SkillDice Earned: +{shardsEarned}</b></color></size>  <size=14><color=#77BBDD>(Total: {totalShards})</color></size>";
 
         // 5. Active Dice Loadout Section
         GameObject loadoutTitleGO = new GameObject("LoadoutTitle", typeof(RectTransform), typeof(TextMeshProUGUI));

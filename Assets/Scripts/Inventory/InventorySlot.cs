@@ -313,9 +313,18 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
             return;
         }
 
-        // Check if dropped on SkillTreeNodeUI
-        var nodeTarget = eventData.hovered.Find(g => g != null && g.GetComponentInParent<SkillTreeNodeUI>() != null)?.GetComponentInParent<SkillTreeNodeUI>();
-        if (nodeTarget != null && currentDice.isSkillDice)
+        // Check if dropped on SkillTreeNodeUI (or its SkillSocket)
+        SkillTreeNodeUI nodeTarget = null;
+        if (eventData.hovered != null)
+        {
+            nodeTarget = eventData.hovered.Find(g => g != null && g.GetComponentInParent<SkillTreeNodeUI>() != null)?.GetComponentInParent<SkillTreeNodeUI>();
+        }
+        if (nodeTarget == null && eventData.pointerCurrentRaycast.gameObject != null)
+        {
+            nodeTarget = eventData.pointerCurrentRaycast.gameObject.GetComponentInParent<SkillTreeNodeUI>();
+        }
+
+        if (nodeTarget != null && currentDice != null && currentDice.isSkillDice)
         {
             nodeTarget.OnDrop(eventData);
             return;

@@ -15,11 +15,11 @@ public class DebugDiceSetup : MonoBehaviour
         {
             if (dice.diceData == null)
             {
-                Debug.LogError($"❌ Dice '{dice.name}' has NO DiceData assigned!");
+                Debug.LogError($"[ERROR] Dice '{dice.name}' has NO DiceData assigned!");
                 continue;
             }
 
-            Debug.Log($"🎲 Dice '{dice.name}' (Data: {dice.diceData.name})");
+            Debug.Log($"[DICE] Dice '{dice.name}' (Data: {dice.diceData.name})");
             Debug.Log($"   - Can Attack: {dice.diceData.canAttack}");
             
             if (dice.diceData.passive == null)
@@ -32,13 +32,13 @@ public class DebugDiceSetup : MonoBehaviour
                 
                 if (dice.diceData.passive is IcePassive ice)
                 {
-                    Debug.Log($"     - ❄ Ice Passive detected. Shield Amount: {ice.shieldAmount}");
+                    Debug.Log($"     - [ICE] Ice Passive detected. Shield Amount: {ice.shieldAmount}");
                 }
             }
 
             if (dice.projectilePrefab == null)
             {
-                Debug.LogWarning($"   - ⚠ Projectile Prefab is NULL (OK if passive skips projectile)");
+                Debug.LogWarning($"   - [WARN] Projectile Prefab is NULL (OK if passive skips projectile)");
             }
             else
             {

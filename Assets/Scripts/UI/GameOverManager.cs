@@ -116,8 +116,8 @@ public class GameOverManager : MonoBehaviour
             $"<color=#A8C8FF>Reached:</color> <b>Plane {plane} - Stage {stage}</b>\n" +
             $"<color=#A8C8FF>Enemies Defeated:</color> <b>{kills}</b>   |   <color=#A8C8FF>Dice Merged:</color> <b>{merges}</b>\n" +
             $"<color=#A8C8FF>Relics Collected:</color> <b>{relics}</b>   |   <color=#A8C8FF>Final Gold:</color> <b>{gold}g</b>\n\n" +
-            $"<size=21><color=#FFD700><b>Soul Shards Earned: +{shardsEarned}</b></color></size>\n" +
-            $"<size=14><color=#88CCFF>(Total Soul Shards: {totalShards} - Spend in Main Menu Workshop!)</color></size>";
+            $"<size=21><color=#FFD700><b>SkillDice Earned: +{shardsEarned}</b></color></size>\n" +
+            $"<size=14><color=#88CCFF>(Total SkillDice: {totalShards} - Spend in Main Menu Workshop!)</color></size>";
 
         // Buttons
         CreateActionBtn(card.transform, "TryAgainBtn", "TRY AGAIN (NEW RUN)", new Color(0.18f, 0.68f, 0.36f, 1f), new Vector2(0f, 82f), () =>

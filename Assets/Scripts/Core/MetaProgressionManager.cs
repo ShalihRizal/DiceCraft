@@ -58,7 +58,7 @@ public struct AchievementDef
 }
 
 /// <summary>
-/// Manages persistent meta-progression across runs: Soul Shards, permanent Workshop upgrades,
+/// Manages persistent meta-progression across runs: SkillDice, permanent Workshop upgrades,
 /// unlockable Starter Decks, lifetime statistics, and 8 tracked Achievements with toast popups.
 /// </summary>
 public class MetaProgressionManager : MonoBehaviour
@@ -287,7 +287,7 @@ public class MetaProgressionManager : MonoBehaviour
         }
     }
 
-    public int AwardRunEndShards(bool victory)
+    public int AwardRunEndSkillDice(bool victory)
     {
         if (_runEndAwarded) return _lastAwardedShards;
         _runEndAwarded = true;
@@ -307,6 +307,8 @@ public class MetaProgressionManager : MonoBehaviour
         Save();
         return shards;
     }
+
+    public int AwardRunEndShards(bool victory) => AwardRunEndSkillDice(victory);
 
     public float GetBonusMaxHP() => Data.vitalityLevel * 4f;
     public int GetBonusStartingGold() => Data.goldLevel * 15 + GetSelectedDeck().bonusGold;
@@ -533,7 +535,7 @@ public class MetaProgressionManager : MonoBehaviour
         txtRect.offsetMax = new Vector2(-14f, -6f);
 
         TextMeshProUGUI tmp = txtGO.GetComponent<TextMeshProUGUI>();
-        tmp.text = $"<color=#FFD700>[ACHIEVEMENT UNLOCKED]</color> <b>{def.title}</b>\n<size=13><color=#A8D8FF>{def.description}  (+{def.shardReward} Soul Shards)</color></size>";
+        tmp.text = $"<color=#FFD700>[ACHIEVEMENT UNLOCKED]</color> <b>{def.title}</b>\n<size=13><color=#A8D8FF>{def.description}  (+{def.shardReward} SkillDice)</color></size>";
         tmp.fontSize = 15.5f;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.color = Color.white;
