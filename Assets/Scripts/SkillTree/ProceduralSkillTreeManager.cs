@@ -141,7 +141,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Stat,
             effectType = SkillEffectType.MaxHealth,
             tier = 1,
-            uiPosition = new Vector2(-330f, -170f),
+            uiPosition = new Vector2(-420f, -340f),
             baseValue = 2f
         };
         SkillTreeNode root2 = new SkillTreeNode
@@ -152,7 +152,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Stat,
             effectType = SkillEffectType.FlatDamage,
             tier = 1,
-            uiPosition = new Vector2(-110f, -170f),
+            uiPosition = new Vector2(-140f, -340f),
             baseValue = 1f
         };
         SkillTreeNode root3 = new SkillTreeNode
@@ -163,7 +163,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Stat,
             effectType = SkillEffectType.FireRate,
             tier = 1,
-            uiPosition = new Vector2(110f, -170f),
+            uiPosition = new Vector2(140f, -340f),
             baseValue = 0.025f
         };
         SkillTreeNode root4 = new SkillTreeNode
@@ -174,7 +174,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Utility,
             effectType = SkillEffectType.GoldOnKill,
             tier = 1,
-            uiPosition = new Vector2(330f, -170f),
+            uiPosition = new Vector2(420f, -340f),
             baseValue = 1f
         };
 
@@ -192,7 +192,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Elemental,
             effectType = SkillEffectType.FireAmplification,
             tier = 2,
-            uiPosition = new Vector2(-400f, -50f),
+            uiPosition = new Vector2(-700f, -110f),
             baseValue = 0.06f,
             prerequisiteIds = new List<string> { "t1_sharpness" }
         };
@@ -204,7 +204,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Elemental,
             effectType = SkillEffectType.IceAmplification,
             tier = 2,
-            uiPosition = new Vector2(-240f, -50f),
+            uiPosition = new Vector2(-420f, -110f),
             baseValue = 1.0f,
             prerequisiteIds = new List<string> { "t1_vitality" }
         };
@@ -216,7 +216,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Stat,
             effectType = SkillEffectType.CritChance,
             tier = 2,
-            uiPosition = new Vector2(-80f, -50f),
+            uiPosition = new Vector2(-140f, -110f),
             baseValue = 0.02f,
             prerequisiteIds = new List<string> { "t1_sharpness", "t1_swiftness" }
         };
@@ -228,7 +228,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Stat,
             effectType = SkillEffectType.StartShield,
             tier = 2,
-            uiPosition = new Vector2(80f, -50f),
+            uiPosition = new Vector2(140f, -110f),
             baseValue = 1.5f,
             prerequisiteIds = new List<string> { "t1_vitality" }
         };
@@ -240,7 +240,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Elemental,
             effectType = SkillEffectType.PoisonAmplification,
             tier = 2,
-            uiPosition = new Vector2(240f, -50f),
+            uiPosition = new Vector2(420f, -110f),
             baseValue = 0.10f,
             prerequisiteIds = new List<string> { "t1_swiftness" }
         };
@@ -252,7 +252,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Stat,
             effectType = SkillEffectType.PercentDamage,
             tier = 2,
-            uiPosition = new Vector2(400f, -50f),
+            uiPosition = new Vector2(700f, -110f),
             baseValue = 0.04f,
             prerequisiteIds = new List<string> { "t1_fortune", "t1_sharpness" }
         };
@@ -273,7 +273,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Elemental,
             effectType = SkillEffectType.PercentDamage,
             tier = 3,
-            uiPosition = new Vector2(-315f, 70f),
+            uiPosition = new Vector2(-420f, 120f),
             baseValue = 0.04f,
             prerequisiteIds = new List<string> { "t2_pyro", "t2_crit" }
         };
@@ -285,7 +285,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Stat,
             effectType = SkillEffectType.StartShield,
             tier = 3,
-            uiPosition = new Vector2(-105f, 70f),
+            uiPosition = new Vector2(-140f, 120f),
             baseValue = 1.5f,
             prerequisiteIds = new List<string> { "t2_cryo", "t2_shield" }
         };
@@ -297,7 +297,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Elemental,
             effectType = SkillEffectType.PoisonAmplification,
             tier = 3,
-            uiPosition = new Vector2(105f, 70f),
+            uiPosition = new Vector2(140f, 120f),
             baseValue = 0.10f,
             prerequisiteIds = new List<string> { "t2_venom", "t2_crit" }
         };
@@ -309,7 +309,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Stat,
             effectType = SkillEffectType.FlatDamage,
             tier = 3,
-            uiPosition = new Vector2(315f, 70f),
+            uiPosition = new Vector2(420f, 120f),
             baseValue = 1f,
             prerequisiteIds = new List<string> { "t2_might" }
         };
@@ -328,7 +328,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Keystone,
             effectType = SkillEffectType.KeystonePrismatic,
             tier = 4,
-            uiPosition = new Vector2(-160f, 190f),
+            uiPosition = new Vector2(-210f, 350f),
             baseValue = 0.05f,
             prerequisiteIds = new List<string> { "t3_inferno", "t3_bulwark" }
         };
@@ -340,7 +340,7 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             category = SkillNodeCategory.Keystone,
             effectType = SkillEffectType.KeystoneMinRoll,
             tier = 4,
-            uiPosition = new Vector2(160f, 190f),
+            uiPosition = new Vector2(210f, 350f),
             baseValue = 1f,
             prerequisiteIds = new List<string> { "t3_pandemia", "t3_overpower" }
         };

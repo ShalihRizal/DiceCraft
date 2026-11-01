@@ -205,9 +205,12 @@ public static class CombatBalanceValidationTests
         try
         {
             SkillTreeNodeUI nodeUI = nodeTestGO.AddComponent<SkillTreeNodeUI>();
-            Assert.IsNotNull(nodeTestGO.GetComponent<RectTransform>());
+            RectTransform nrt = nodeTestGO.GetComponent<RectTransform>();
+            Assert.IsNotNull(nrt);
 
             nodeUI.Initialize(testNode, null);
+            Assert.AreEqual(240f, nrt.sizeDelta.x, "Skill node card width should be 240px for high readability");
+            Assert.AreEqual(145f, nrt.sizeDelta.y, "Skill node card height should be 145px for high readability");
             // Verify no missing glyphs in formatting
             Assert.IsFalse(testNode.title.Contains("\U0001F3B2"));
             Assert.IsFalse(testNode.title.Contains("\u2605"));
@@ -236,13 +239,13 @@ public static class CombatBalanceValidationTests
             ProceduralSkillTreeManager tm = treeManagerGO.AddComponent<ProceduralSkillTreeManager>();
             tm.GenerateNewTree(12345);
 
-            // Verify Tier 2 (6 nodes) has sufficient spacing (> 146px card width)
+            // Verify Tier 2 (6 nodes) has sufficient spacing (> 240px card width)
             var t2Nodes = tm.treeNodes.FindAll(n => n.tier == 2);
             t2Nodes.Sort((a, b) => a.uiPosition.x.CompareTo(b.uiPosition.x));
             for (int i = 1; i < t2Nodes.Count; i++)
             {
                 float deltaX = t2Nodes[i].uiPosition.x - t2Nodes[i - 1].uiPosition.x;
-                Assert.IsTrue(deltaX >= 160f, $"Tier 2 nodes must have >= 160px center spacing to avoid collision (was {deltaX}px)");
+                Assert.IsTrue(deltaX >= 240f, $"Tier 2 nodes must have >= 240px center spacing to avoid collision (was {deltaX}px)");
             }
             Debug.Log("PASS 11: Skill Tree tier geometry and non-overlapping clearance validated.");
         }

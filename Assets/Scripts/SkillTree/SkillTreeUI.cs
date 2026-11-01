@@ -267,6 +267,7 @@ public class SkillTreeUI : MonoBehaviour
         invRect.pivot = new Vector2(0.5f, 0.5f);
         invRect.anchoredPosition = new Vector2(0f, 15f);
         invRect.sizeDelta = new Vector2(340f, 340f);
+        invRect.localScale = Vector3.one * 1.25f;
 
         invUI.gameObject.SetActive(true);
         invUI.UpdateUI();
@@ -294,6 +295,7 @@ public class SkillTreeUI : MonoBehaviour
                 invRect.pivot = originalInventoryPivot;
                 invRect.anchoredPosition = originalInventoryAnchoredPos;
                 invRect.sizeDelta = originalInventorySizeDelta;
+                invRect.localScale = Vector3.one;
                 invRect.SetSiblingIndex(originalInventorySiblingIndex);
                 invUI.UpdateUI();
             }
@@ -319,7 +321,7 @@ public class SkillTreeUI : MonoBehaviour
         bgImg.color = new Color(0.03f, 0.05f, 0.09f, 0.94f); // Deep frosted dark veil
         bgImg.raycastTarget = true; // Blocks clicks and hovers to board dice and enemies!
 
-        // 2. Master Unified Workbench Station (1560x780, centered)
+        // 2. Master Unified Workbench Station (2360x1340, fills ~92% of 2560x1440 canvas)
         GameObject workbench = new GameObject("WorkbenchContainer", typeof(RectTransform), typeof(Image), typeof(Outline));
         workbench.transform.SetParent(modalRoot.transform, false);
         RectTransform wbRect = workbench.GetComponent<RectTransform>();
@@ -327,7 +329,7 @@ public class SkillTreeUI : MonoBehaviour
         wbRect.anchorMax = new Vector2(0.5f, 0.5f);
         wbRect.pivot = new Vector2(0.5f, 0.5f);
         wbRect.anchoredPosition = Vector2.zero;
-        wbRect.sizeDelta = new Vector2(1560f, 780f);
+        wbRect.sizeDelta = new Vector2(2360f, 1340f);
 
         Image wbImg = workbench.GetComponent<Image>();
         wbImg.color = new Color(0.06f, 0.08f, 0.13f, 0.98f);
@@ -344,12 +346,12 @@ public class SkillTreeUI : MonoBehaviour
         hRect.anchorMin = new Vector2(0f, 1f);
         hRect.anchorMax = new Vector2(1f, 1f);
         hRect.pivot = new Vector2(0.5f, 1f);
-        hRect.anchoredPosition = new Vector2(0f, -12f);
-        hRect.sizeDelta = new Vector2(-60f, 30f);
+        hRect.anchoredPosition = new Vector2(0f, -16f);
+        hRect.sizeDelta = new Vector2(-60f, 38f);
 
         TextMeshProUGUI hTmp = headerGO.GetComponent<TextMeshProUGUI>();
         hTmp.text = "ARCANE SKILL FORGE";
-        hTmp.fontSize = 22f;
+        hTmp.fontSize = 32f;
         hTmp.fontStyle = FontStyles.Bold;
         hTmp.alignment = TextAlignmentOptions.Center;
         hTmp.color = new Color(0.98f, 0.88f, 0.40f);
@@ -360,12 +362,12 @@ public class SkillTreeUI : MonoBehaviour
         sRect.anchorMin = new Vector2(0f, 1f);
         sRect.anchorMax = new Vector2(1f, 1f);
         sRect.pivot = new Vector2(0.5f, 1f);
-        sRect.anchoredPosition = new Vector2(0f, -42f);
-        sRect.sizeDelta = new Vector2(-60f, 22f);
+        sRect.anchoredPosition = new Vector2(0f, -56f);
+        sRect.sizeDelta = new Vector2(-60f, 26f);
 
         TextMeshProUGUI sTmp = subGO.GetComponent<TextMeshProUGUI>();
         sTmp.text = "Socket SkillDice from your Satchel into the Tree to empower your abilities for this run.";
-        sTmp.fontSize = 12f;
+        sTmp.fontSize = 17f;
         sTmp.alignment = TextAlignmentOptions.Center;
         sTmp.color = new Color(0.75f, 0.85f, 0.95f);
 
@@ -376,8 +378,8 @@ public class SkillTreeUI : MonoBehaviour
         dRect.anchorMin = new Vector2(0.5f, 1f);
         dRect.anchorMax = new Vector2(0.5f, 1f);
         dRect.pivot = new Vector2(0.5f, 1f);
-        dRect.anchoredPosition = new Vector2(0f, -66f);
-        dRect.sizeDelta = new Vector2(340f, 28f);
+        dRect.anchoredPosition = new Vector2(0f, -88f);
+        dRect.sizeDelta = new Vector2(480f, 36f);
 
         diceBadgeGO.GetComponent<Image>().color = new Color(0.12f, 0.17f, 0.28f, 0.98f);
         Outline dOutline = diceBadgeGO.GetComponent<Outline>();
@@ -393,7 +395,7 @@ public class SkillTreeUI : MonoBehaviour
         dtRect.offsetMax = Vector2.zero;
 
         diceCounterText = dtGO.GetComponent<TextMeshProUGUI>();
-        diceCounterText.fontSize = 13f;
+        diceCounterText.fontSize = 16f;
         diceCounterText.fontStyle = FontStyles.Bold;
         diceCounterText.alignment = TextAlignmentOptions.Center;
         diceCounterText.color = Color.white;
@@ -406,8 +408,8 @@ public class SkillTreeUI : MonoBehaviour
         inventoryDock.anchorMin = new Vector2(0f, 0f);
         inventoryDock.anchorMax = new Vector2(0f, 1f);
         inventoryDock.pivot = new Vector2(0f, 0.5f);
-        inventoryDock.anchoredPosition = new Vector2(25f, -22f);
-        inventoryDock.sizeDelta = new Vector2(380f, -95f);
+        inventoryDock.anchoredPosition = new Vector2(35f, -25f);
+        inventoryDock.sizeDelta = new Vector2(480f, -130f);
 
         Image dockImg = satchelDockGO.GetComponent<Image>();
         dockImg.color = new Color(0.08f, 0.11f, 0.17f, 0.96f);
@@ -424,14 +426,14 @@ public class SkillTreeUI : MonoBehaviour
         shRect.anchorMin = new Vector2(0f, 1f);
         shRect.anchorMax = new Vector2(1f, 1f);
         shRect.pivot = new Vector2(0.5f, 1f);
-        shRect.anchoredPosition = new Vector2(0f, -12f);
-        shRect.sizeDelta = new Vector2(-20f, 40f);
+        shRect.anchoredPosition = new Vector2(0f, -16f);
+        shRect.sizeDelta = new Vector2(-20f, 54f);
 
         TextMeshProUGUI shText = satchelHeaderGO.GetComponent<TextMeshProUGUI>();
-        shText.text = "<b><color=#FFD700>[ DICE SATCHEL ]</color></b>\n<size=11><color=#7A8FA8>4x4 Inventory Container</color></size>";
-        shText.fontSize = 15f;
+        shText.text = "<b><color=#FFD700>[ DICE SATCHEL ]</color></b>\n<size=15><color=#7A8FA8>4x4 Inventory Container</color></size>";
+        shText.fontSize = 22f;
         shText.alignment = TextAlignmentOptions.Center;
-        shText.lineSpacing = -10f;
+        shText.lineSpacing = -8f;
 
         // Satchel Instruction Box
         GameObject satchelHintGO = new GameObject("SatchelHint", typeof(RectTransform), typeof(Image), typeof(Outline));
@@ -440,8 +442,8 @@ public class SkillTreeUI : MonoBehaviour
         shintRect.anchorMin = new Vector2(0.5f, 0f);
         shintRect.anchorMax = new Vector2(0.5f, 0f);
         shintRect.pivot = new Vector2(0.5f, 0f);
-        shintRect.anchoredPosition = new Vector2(0f, 16f);
-        shintRect.sizeDelta = new Vector2(340f, 65f);
+        shintRect.anchoredPosition = new Vector2(0f, 20f);
+        shintRect.sizeDelta = new Vector2(440f, 85f);
 
         satchelHintGO.GetComponent<Image>().color = new Color(0.05f, 0.12f, 0.20f, 0.9f);
         Outline shintOutline = satchelHintGO.GetComponent<Outline>();
@@ -453,12 +455,12 @@ public class SkillTreeUI : MonoBehaviour
         RectTransform shtRect = shintTextGO.GetComponent<RectTransform>();
         shtRect.anchorMin = Vector2.zero;
         shtRect.anchorMax = Vector2.one;
-        shtRect.offsetMin = new Vector2(10f, 6f);
-        shtRect.offsetMax = new Vector2(-10f, -6f);
+        shtRect.offsetMin = new Vector2(12f, 8f);
+        shtRect.offsetMax = new Vector2(-12f, -8f);
 
         TextMeshProUGUI shtText = shintTextGO.GetComponent<TextMeshProUGUI>();
-        shtText.text = "<b><color=#55CCFF>DRAG SKILLDICE →</color></b>\n<size=11><color=#A8C6E8>Drop onto any READY socket to roll 1-6 pip & permanently amplify your stats!</color></size>";
-        shtText.fontSize = 12f;
+        shtText.text = "<b><color=#55CCFF>DRAG SKILLDICE →</color></b>\n<size=14><color=#A8C6E8>Drop onto any READY socket to roll 1-6 pip & permanently amplify your stats!</color></size>";
+        shtText.fontSize = 15f;
         shtText.alignment = TextAlignmentOptions.Center;
 
         // 6. Connective Visual Conduit (Between Satchel and Forge)
@@ -468,12 +470,12 @@ public class SkillTreeUI : MonoBehaviour
         cRect.anchorMin = new Vector2(0f, 0.5f);
         cRect.anchorMax = new Vector2(0f, 0.5f);
         cRect.pivot = new Vector2(0.5f, 0.5f);
-        cRect.anchoredPosition = new Vector2(416f, 0f);
-        cRect.sizeDelta = new Vector2(24f, 320f);
+        cRect.anchoredPosition = new Vector2(530f, 0f);
+        cRect.sizeDelta = new Vector2(30f, 400f);
 
         TextMeshProUGUI cText = conduitGO.GetComponent<TextMeshProUGUI>();
         cText.text = ">\n>\n>\n>\n>\n>\n>";
-        cText.fontSize = 20f;
+        cText.fontSize = 28f;
         cText.fontStyle = FontStyles.Bold;
         cText.alignment = TextAlignmentOptions.Center;
         cText.color = new Color(0.35f, 0.75f, 1f, 0.85f);
@@ -484,8 +486,8 @@ public class SkillTreeUI : MonoBehaviour
         treeContainer = canvasArea.GetComponent<RectTransform>();
         treeContainer.anchorMin = new Vector2(0f, 0f);
         treeContainer.anchorMax = new Vector2(1f, 1f);
-        treeContainer.offsetMin = new Vector2(440f, 55f);
-        treeContainer.offsetMax = new Vector2(-25f, -95f);
+        treeContainer.offsetMin = new Vector2(560f, 65f);
+        treeContainer.offsetMax = new Vector2(-35f, -130f);
 
         // Category Legend
         GameObject legendGO = new GameObject("CategoryLegend", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -494,12 +496,12 @@ public class SkillTreeUI : MonoBehaviour
         legRect.anchorMin = new Vector2(0.5f, 1f);
         legRect.anchorMax = new Vector2(0.5f, 1f);
         legRect.pivot = new Vector2(0.5f, 1f);
-        legRect.anchoredPosition = new Vector2(0f, -6f);
-        legRect.sizeDelta = new Vector2(600f, 22f);
+        legRect.anchoredPosition = new Vector2(0f, -8f);
+        legRect.sizeDelta = new Vector2(800f, 30f);
 
         TextMeshProUGUI legTmp = legendGO.GetComponent<TextMeshProUGUI>();
         legTmp.text = "<color=#40A0FF><b>[STAT]</b></color>    <color=#FF8C30><b>[ELEMENTAL]</b></color>    <color=#33E075><b>[UTILITY]</b></color>    <color=#D060FF><b>[KEYSTONE]</b></color>";
-        legTmp.fontSize = 11.5f;
+        legTmp.fontSize = 16f;
         legTmp.alignment = TextAlignmentOptions.Center;
 
         // Layer 0: Connector Lines Layer
@@ -527,8 +529,8 @@ public class SkillTreeUI : MonoBehaviour
         cbRect.anchorMin = new Vector2(0.5f, 0f);
         cbRect.anchorMax = new Vector2(0.5f, 0f);
         cbRect.pivot = new Vector2(0.5f, 0f);
-        cbRect.anchoredPosition = new Vector2(0f, 12f);
-        cbRect.sizeDelta = new Vector2(220f, 32f);
+        cbRect.anchoredPosition = new Vector2(0f, 16f);
+        cbRect.sizeDelta = new Vector2(320f, 48f);
 
         closeBtn.GetComponent<Image>().color = new Color(0.18f, 0.24f, 0.35f, 0.95f);
         Outline cOutline = closeBtn.GetComponent<Outline>();
@@ -542,7 +544,7 @@ public class SkillTreeUI : MonoBehaviour
         cbtRect.anchorMax = Vector2.one;
 
         TextMeshProUGUI cbText = cbtGO.GetComponent<TextMeshProUGUI>();
-        cbText.fontSize = 13.5f;
+        cbText.fontSize = 18f;
         cbText.fontStyle = FontStyles.Bold;
         cbText.alignment = TextAlignmentOptions.Center;
         cbText.text = "RETURN TO COMBAT (ESC)";
@@ -649,7 +651,7 @@ public class SkillTreeUI : MonoBehaviour
         lrt.anchorMin = new Vector2(0.5f, 0.5f);
         lrt.anchorMax = new Vector2(0.5f, 0.5f);
         lrt.pivot = new Vector2(0.5f, 0.5f);
-        lrt.sizeDelta = new Vector2(dist, 3f);
+        lrt.sizeDelta = new Vector2(dist, 4.5f);
         lrt.anchoredPosition = start + dir * 0.5f;
         lrt.localRotation = Quaternion.Euler(0f, 0f, angle);
 

@@ -46,7 +46,7 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
     {
         RectTransform rt = GetComponent<RectTransform>();
         if (rt == null) rt = gameObject.AddComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(146f, 88f);
+        rt.sizeDelta = new Vector2(240f, 145f);
 
         backgroundImage = GetComponent<Image>();
         if (backgroundImage == null) backgroundImage = gameObject.AddComponent<Image>();
@@ -70,19 +70,24 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             RectTransform trt = tGO.GetComponent<RectTransform>();
             trt.anchorMin = new Vector2(0f, 0.66f);
             trt.anchorMax = new Vector2(0.68f, 1f);
-            trt.offsetMin = new Vector2(8f, 0f);
-            trt.offsetMax = new Vector2(0f, -4f);
+            trt.offsetMin = new Vector2(10f, 2f);
+            trt.offsetMax = new Vector2(0f, -6f);
 
             titleText = tGO.GetComponent<TextMeshProUGUI>();
-            titleText.fontSize = 11.5f;
+            titleText.fontSize = 16.5f;
             titleText.fontStyle = FontStyles.Bold;
             titleText.alignment = TextAlignmentOptions.MidlineLeft;
             titleText.textWrappingMode = TextWrappingModes.Normal;
-            titleText.lineSpacing = -8f;
+            titleText.lineSpacing = -4f;
         }
         else
         {
             titleText = tTrans.GetComponent<TextMeshProUGUI>();
+            if (titleText != null)
+            {
+                titleText.fontSize = 16.5f;
+                titleText.fontStyle = FontStyles.Bold;
+            }
         }
 
         // 2. Status Badge (Top Right)
@@ -95,8 +100,8 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             brt.anchorMin = new Vector2(1f, 1f);
             brt.anchorMax = new Vector2(1f, 1f);
             brt.pivot = new Vector2(1f, 1f);
-            brt.anchoredPosition = new Vector2(-6f, -5f);
-            brt.sizeDelta = new Vector2(44f, 18f);
+            brt.anchoredPosition = new Vector2(-8f, -8f);
+            brt.sizeDelta = new Vector2(68f, 26f);
 
             badgeImage = badgeObj.GetComponent<Image>();
             badgeImage.color = new Color(0.12f, 0.14f, 0.20f, 0.98f);
@@ -113,7 +118,7 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             btrt.offsetMax = Vector2.zero;
 
             badgeText = btGO.GetComponent<TextMeshProUGUI>();
-            badgeText.fontSize = 9.5f;
+            badgeText.fontSize = 13.5f;
             badgeText.fontStyle = FontStyles.Bold;
             badgeText.alignment = TextAlignmentOptions.Center;
             badgeText.textWrappingMode = TextWrappingModes.NoWrap;
@@ -125,6 +130,17 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             badgeImage = badgeObj.GetComponent<Image>();
             badgeOutline = badgeObj.GetComponent<Outline>();
             badgeText = badgeObj.GetComponentInChildren<TextMeshProUGUI>();
+            if (badgeText != null)
+            {
+                badgeText.fontSize = 13.5f;
+                badgeText.fontStyle = FontStyles.Bold;
+            }
+            RectTransform brt = badgeObj.GetComponent<RectTransform>();
+            if (brt != null)
+            {
+                brt.anchoredPosition = new Vector2(-8f, -8f);
+                brt.sizeDelta = new Vector2(68f, 26f);
+            }
         }
 
         // 3. Description Text (Middle)
@@ -136,18 +152,23 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             RectTransform drt = dGO.GetComponent<RectTransform>();
             drt.anchorMin = new Vector2(0f, 0.28f);
             drt.anchorMax = new Vector2(1f, 0.66f);
-            drt.offsetMin = new Vector2(8f, 0f);
-            drt.offsetMax = new Vector2(-8f, 0f);
+            drt.offsetMin = new Vector2(10f, 2f);
+            drt.offsetMax = new Vector2(-10f, -2f);
 
             descText = dGO.GetComponent<TextMeshProUGUI>();
-            descText.fontSize = 9.8f;
+            descText.fontSize = 14.5f;
             descText.alignment = TextAlignmentOptions.Center;
             descText.textWrappingMode = TextWrappingModes.Normal;
-            descText.lineSpacing = -8f;
+            descText.lineSpacing = -3f;
         }
         else
         {
             descText = dTrans.GetComponent<TextMeshProUGUI>();
+            if (descText != null)
+            {
+                descText.fontSize = 14.5f;
+                descText.lineSpacing = -3f;
+            }
         }
 
         // 4. Dedicated Skill Socket (Bottom)
@@ -177,6 +198,7 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             socketText = stGO.GetComponent<TextMeshProUGUI>();
             socketText.alignment = TextAlignmentOptions.Center;
             socketText.fontStyle = FontStyles.Bold;
+            socketText.fontSize = 13.5f;
             socketText.textWrappingMode = TextWrappingModes.NoWrap;
         }
         else
@@ -185,6 +207,11 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             socketImage = socketObj.GetComponent<Image>();
             socketOutline = socketObj.GetComponent<Outline>();
             socketText = socketObj.GetComponentInChildren<TextMeshProUGUI>();
+            if (socketText != null)
+            {
+                socketText.fontSize = 13.5f;
+                socketText.fontStyle = FontStyles.Bold;
+            }
         }
     }
 
@@ -258,7 +285,7 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             if (socketText != null)
             {
                 socketText.text = $"<color=#FFD700><b>ACTIVE  [PIP {nodeData.rolledPip}]</b></color>";
-                socketText.fontSize = 10f;
+                socketText.fontSize = 13.5f;
             }
         }
         else if (canAllocate)
@@ -284,7 +311,7 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             if (descText != null)
             {
                 descText.text = rawDesc.Replace("[Val]", $"<color=#88FFBB>{rangeStr}</color>");
-                descText.color = new Color(0.85f, 0.92f, 0.98f);
+                descText.color = new Color(0.90f, 0.96f, 1f);
             }
 
             // Socket: Pulsing drop target
@@ -293,7 +320,7 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             if (socketText != null)
             {
                 socketText.text = "<color=#38FF88><b>[ + DROP SKILLDICE + ]</b></color>";
-                socketText.fontSize = 9.5f;
+                socketText.fontSize = 13.5f;
             }
 
             // Breathing pulse animation on socket
@@ -318,7 +345,7 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             if (badgeText != null)
             {
                 badgeText.text = "LOCK";
-                badgeText.color = new Color(0.55f, 0.60f, 0.70f);
+                badgeText.color = new Color(0.65f, 0.72f, 0.82f);
             }
             if (badgeImage != null) badgeImage.color = new Color(0.06f, 0.08f, 0.12f, 0.90f);
             if (badgeOutline != null) badgeOutline.effectColor = new Color(0.25f, 0.28f, 0.35f, 0.6f);
@@ -326,8 +353,8 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             string rangeStr = GetPotentialRange(nodeData);
             if (descText != null)
             {
-                descText.text = rawDesc.Replace("[Val]", $"<color=#6A7B95>{rangeStr}</color>");
-                descText.color = new Color(0.55f, 0.60f, 0.70f);
+                descText.text = rawDesc.Replace("[Val]", $"<color=#8FA0B8>{rangeStr}</color>");
+                descText.color = new Color(0.72f, 0.78f, 0.88f);
             }
 
             // Socket: Locked recessed bar
@@ -335,8 +362,8 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             if (socketOutline != null) socketOutline.effectColor = new Color(0.18f, 0.22f, 0.28f, 0.5f);
             if (socketText != null)
             {
-                socketText.text = "<color=#6E7D94>LOCKED (Needs Prereq)</color>";
-                socketText.fontSize = 9f;
+                socketText.text = "<color=#8898AF><b>LOCKED (Needs Prereq)</b></color>";
+                socketText.fontSize = 12.5f;
             }
         }
     }
