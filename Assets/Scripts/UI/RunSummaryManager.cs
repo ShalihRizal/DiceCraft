@@ -62,9 +62,10 @@ public class RunSummaryManager : MonoBehaviour
             : (MetaProgressionManager.Instance != null ? MetaProgressionManager.Instance.RunMerges : 0);
         int relicsCount = RelicManager.Instance != null ? RelicManager.Instance.collectedRelics.Count : 0;
         int gold = PlayerCurrency.Instance != null ? PlayerCurrency.Instance.CurrentGold : 0;
+        int mutations = CombatEventBus.Telemetry.MutationsOvercome;
 
         // Inspect active board dice
-        Dice[] activeDice = Object.FindObjectsByType<Dice>(FindObjectsSortMode.None);
+        Dice[] activeDice = Object.FindObjectsByType<Dice>(FindObjectsInactive.Exclude);
         List<Dice> boardDice = new List<Dice>();
         if (activeDice != null)
         {
@@ -166,7 +167,8 @@ public class RunSummaryManager : MonoBehaviour
         statsTmp.text =
             $"<color=#88CCFF>Total Damage Dealt:</color> <b>{NumberFormatter.FormatNumber(damageDealt)}</b>      |      <color=#88CCFF>Damage Taken:</color> <b>{NumberFormatter.FormatNumber(damageTaken)}</b>\n" +
             $"<color=#88CCFF>Enemies Defeated:</color> <b>{kills}</b>      |      <color=#88CCFF>Dice Merged:</color> <b>{merges}</b>\n" +
-            $"<color=#88CCFF>Relics Collected:</color> <b>{relicsCount}</b>      |      <color=#88CCFF>Gold Remaining:</color> <b>{gold}g</b>\n\n" +
+            $"<color=#88CCFF>Relics Collected:</color> <b>{relicsCount}</b>      |      <color=#88CCFF>Gold Remaining:</color> <b>{gold}g</b>" +
+            (mutations > 0 ? $"      |      <color=#FF8899>Adaptations Beaten:</color> <b>{mutations}</b>\n\n" : "\n\n") +
             $"<size=20><color=#FFD700><b>Soul Shards Earned: +{shardsEarned}</b></color></size>  <size=14><color=#77BBDD>(Total: {totalShards})</color></size>";
 
         // 5. Active Dice Loadout Section

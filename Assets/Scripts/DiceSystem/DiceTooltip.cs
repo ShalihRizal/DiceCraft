@@ -90,7 +90,41 @@ public class DiceTooltip : MonoBehaviour
     public void SetInfo(RuntimeDiceData runtime, Dice ownerDice = null)
     {
         if (runtime == null) return;
+        if (runtime.isSkillDice)
+        {
+            SetSkillDiceInfo(runtime);
+            return;
+        }
         SetInfo(runtime.baseData, runtime.upgradeLevel, runtime, ownerDice);
+    }
+
+    public void SetSkillDiceInfo(RuntimeDiceData sd)
+    {
+        EnsureStyled();
+        SetBorderColor(new Color(1f, 0.85f, 0.25f, 0.95f));
+
+        if (nameText != null)
+        {
+            nameText.text = $"SkillDice <color=#FFE066>[Currency]</color>";
+            nameText.color = new Color(1f, 0.92f, 0.4f);
+        }
+
+        if (fireRateText != null) fireRateText.gameObject.SetActive(false);
+        if (damageText != null) damageText.gameObject.SetActive(false);
+        if (sidesText != null) sidesText.gameObject.SetActive(false);
+
+        if (passiveNameText != null)
+        {
+            passiveNameText.text = $"Stack: <b>x{sd.stackCount}</b>";
+            passiveNameText.color = new Color(1f, 0.88f, 0.35f);
+            passiveNameText.gameObject.SetActive(true);
+        }
+
+        if (passiveDescText != null)
+        {
+            passiveDescText.text = "Acquired from elite battles, boss clears, and node rewards.\n\nSlot into the <b>Procedural Skill Tree</b> to roll and permanently amplify passive nodes with rolled pips (1-6)!";
+            passiveDescText.gameObject.SetActive(true);
+        }
     }
 
     public void SetInfo(DiceData data, int level = 0, RuntimeDiceData runtime = null, Dice ownerDice = null)

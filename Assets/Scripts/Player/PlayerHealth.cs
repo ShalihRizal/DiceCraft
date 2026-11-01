@@ -51,12 +51,12 @@ public class PlayerHealth : MonoBehaviour
 
         StyleHealthHUD();
         UpdateUI();
-        GameEvents.OnCombatStarted += ResetShield;
+        GameEvents.OnCombatStarted += OnCombatStartedHandler;
     }
 
     void OnDestroy()
     {
-        GameEvents.OnCombatStarted -= ResetShield;
+        GameEvents.OnCombatStarted -= OnCombatStartedHandler;
         if (healthSlider != null) DOTween.Kill(healthSlider);
         if (shieldSlider != null) DOTween.Kill(shieldSlider);
     }
@@ -120,13 +120,17 @@ public class PlayerHealth : MonoBehaviour
         }
     }
     
-    void ResetShield()
+    void OnCombatStartedHandler()
     {
-        if (currentShield > 0)
+        currentShield = 0f;
+        UpdateUI();
+
+        float treeShield = ProceduralSkillTreeManager.Instance != null
+            ? ProceduralSkillTreeManager.Instance.GetTotalBonus(SkillEffectType.StartShield)
+            : 0f;
+        if (treeShield > 0f)
         {
-            GameEvents.RaiseLostShield(currentShield);
-            currentShield = 0f;
-            UpdateUI();
+            AddShield(treeShield);
         }
     }
 
@@ -138,6 +142,11 @@ public class PlayerHealth : MonoBehaviour
 
         if (currentShield > 0)
         {
+            if (DarwinianAdaptationManager.Instance != null)
+            {
+                damage = DarwinianAdaptationManager.Instance.ApplyEnemyShieldBonusDamage(damage);
+            }
+
             float absorbed = Mathf.Min(currentShield, damage);
             currentShield -= absorbed;
             damage -= absorbed;

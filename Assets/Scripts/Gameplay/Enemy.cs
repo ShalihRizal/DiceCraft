@@ -430,6 +430,36 @@ public class Enemy : MonoBehaviour
         
         GameEvents.RaiseEnemyKilled();
         CombatEventBus.RaiseEnemyKilled(null, this, transform.position);
+
+        // Award SkillTree bonus gold
+        float bonusGold = ProceduralSkillTreeManager.Instance != null
+            ? ProceduralSkillTreeManager.Instance.GetTotalBonus(SkillEffectType.GoldOnKill)
+            : 0f;
+        if (bonusGold > 0f && PlayerCurrency.Instance != null)
+        {
+            PlayerCurrency.Instance.AddGold(Mathf.RoundToInt(bonusGold));
+        }
+
+        // Award SkillDice on Elite / Boss defeat into existing inventory slots
+        if (enemyData != null && InventoryManager.Instance != null)
+        {
+            if (enemyData.enemyType == EnemyType.Boss)
+            {
+                InventoryManager.Instance.AddSkillDice(2);
+                if (DiceVFXManager.HasInstance)
+                {
+                    DiceVFXManager.Instance.SpawnFloatingTextAt(transform.position + Vector3.up * 0.7f, "+2 SKILLDICE!", new Color(1f, 0.85f, 0.2f), 32, true);
+                }
+            }
+            else if (enemyData.enemyType == EnemyType.Elite)
+            {
+                InventoryManager.Instance.AddSkillDice(1);
+                if (DiceVFXManager.HasInstance)
+                {
+                    DiceVFXManager.Instance.SpawnFloatingTextAt(transform.position + Vector3.up * 0.7f, "+1 SKILLDICE!", new Color(1f, 0.85f, 0.2f), 30, true);
+                }
+            }
+        }
         
         // Drop loot
         DropLoot();

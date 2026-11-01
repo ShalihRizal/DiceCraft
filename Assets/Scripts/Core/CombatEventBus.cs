@@ -102,6 +102,7 @@ public static class CombatEventBus
         public static int EnemiesDefeated { get; private set; }
         public static int DiceMerged { get; private set; }
         public static int GoldEarned { get; private set; }
+        public static int MutationsOvercome { get; private set; }
 
         public static void RecordDamageDealt(float amount) => TotalDamageDealt += Mathf.Max(0f, amount);
         public static void RecordDamageTaken(float amount) => TotalDamageTaken += Mathf.Max(0f, amount);
@@ -110,6 +111,7 @@ public static class CombatEventBus
         public static void RecordEnemyKilled() => EnemiesDefeated++;
         public static void RecordDiceMerged() => DiceMerged++;
         public static void RecordGoldEarned(int amount) => GoldEarned += Mathf.Max(0, amount);
+        public static void RecordMutationOvercome() => MutationsOvercome++;
 
         public static void ResetRunTelemetry()
         {
@@ -117,10 +119,10 @@ public static class CombatEventBus
             TotalDamageTaken = 0f;
             TotalHealed = 0f;
             TotalShieldGained = 0f;
-            EnemiesDefeated = 0f > 1 ? 0 : 0;
             EnemiesDefeated = 0;
             DiceMerged = 0;
             GoldEarned = 0;
+            MutationsOvercome = 0;
         }
     }
 

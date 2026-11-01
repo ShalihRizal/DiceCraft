@@ -19,6 +19,7 @@ public class Dice : MonoBehaviour
     public GameObject vfxHighlight; // 💡 Visual for adjacency feedback
 
     public int currentRolledValue { get; private set; } = 1;
+    public float CooldownProgress { get; private set; } = 0f;
 
     [Header("Data")]
     [SerializeField] private DiceData _diceData;
@@ -59,6 +60,12 @@ public class Dice : MonoBehaviour
             BoxCollider2D col = gameObject.AddComponent<BoxCollider2D>();
             col.isTrigger = true; // Trigger to avoid physics collisions
             col.size = new Vector2(1f, 1f); // Default size
+        }
+
+        // ✅ The Bazaar Cooldown Sweep Indicator
+        if (GetComponent<DiceCooldownGauge>() == null)
+        {
+            gameObject.AddComponent<DiceCooldownGauge>();
         }
     }
 
@@ -229,7 +236,20 @@ public class Dice : MonoBehaviour
 
             float rollDuration = Mathf.Clamp(fireRate * 0.28f, 0.08f, 0.32f);
             float waitBeforeRoll = Mathf.Max(0.01f, fireRate - rollDuration);
-            yield return new WaitForSeconds(waitBeforeRoll);
+            
+            float timer = 0f;
+            while (timer < waitBeforeRoll)
+            {
+                if (EnemySpawner.activeEnemies.Count == 0)
+                {
+                    yield return null;
+                    continue;
+                }
+
+                timer += Time.deltaTime;
+                CooldownProgress = Mathf.Clamp01(timer / waitBeforeRoll);
+                yield return null;
+            }
 
             // Double check before rolling & firing
             if (EnemySpawner.activeEnemies.Count > 0)
@@ -277,11 +297,13 @@ public class Dice : MonoBehaviour
 
         if (EnemySpawner.activeEnemies.Count > 0)
         {
+            CooldownProgress = 1f;
             FireProjectile(rolledValue);
         }
 
         float holdTime = Mathf.Clamp(fireRate * 0.2f, 0.05f, 0.22f);
         yield return new WaitForSeconds(holdTime);
+        CooldownProgress = 0f;
     }
 
     public void PlayVFX(VFXType type)
@@ -542,6 +564,7 @@ public class Dice : MonoBehaviour
 
     public void StopFiring()
     {
+        CooldownProgress = 0f;
         if (fireRoutine != null)
         {
             StopCoroutine(fireRoutine);
@@ -559,25 +582,38 @@ public class Dice : MonoBehaviour
         if (runtimeStats == null) return;
 
         int rolledValue = preRolledValue > 0 ? preRolledValue : Random.Range(1, runtimeStats.diceSides + 1);
+        if (ProceduralSkillTreeManager.Instance != null)
+        {
+            rolledValue = Mathf.Max(rolledValue, ProceduralSkillTreeManager.Instance.GetMinRollFloor());
+        }
         currentRolledValue = rolledValue;
 
         // --- NORMALIZED DAMAGE FORMULA ---
         // 1. Base damage strictly equals rolled value (1 to 6)
         float baseDamage = (float)rolledValue;
 
-        // 2. Flat damage bonuses from upgrades / tier progression
+        // 2. Flat damage bonuses from upgrades / tier progression & Skill Tree
         float flatBonus = runtimeStats.flatDamageBonus;
+        if (ProceduralSkillTreeManager.Instance != null)
+        {
+            flatBonus += ProceduralSkillTreeManager.Instance.GetTotalBonus(SkillEffectType.FlatDamage);
+        }
 
-        // 3. Percentage modifiers from GameManager and Relics
+        // 3. Percentage modifiers from GameManager, Relics, and Skill Tree
         float percentModifier = (GameManager.Instance != null ? GameManager.Instance.globalDamageMultiplier : 0f);
         if (RelicManager.Instance != null)
         {
             percentModifier += (RelicManager.Instance.GetDamageMultiplier() - 1f);
         }
+        if (ProceduralSkillTreeManager.Instance != null)
+        {
+            percentModifier += ProceduralSkillTreeManager.Instance.GetTotalBonus(SkillEffectType.PercentDamage);
+        }
 
         // 4. Multipliers (Critical strikes)
         float bonusCrit = (GameManager.Instance != null ? GameManager.Instance.globalCritChance : 0f)
-            + (RelicManager.Instance != null ? RelicManager.Instance.GetBonusCritChance() : 0f);
+            + (RelicManager.Instance != null ? RelicManager.Instance.GetBonusCritChance() : 0f)
+            + (ProceduralSkillTreeManager.Instance != null ? ProceduralSkillTreeManager.Instance.GetTotalBonus(SkillEffectType.CritChance) : 0f);
         bool isCrit = Random.value < (runtimeStats.critChance + bonusCrit);
         float critMultiplier = isCrit ? 2f : 1f;
 

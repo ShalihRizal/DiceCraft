@@ -24,21 +24,57 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         }
     }
 
+    private TMPro.TextMeshProUGUI stackText;
+
+    private void EnsureStackBadge()
+    {
+        if (stackText != null) return;
+        GameObject badgeGO = new GameObject("StackBadge", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI));
+        badgeGO.transform.SetParent(transform, false);
+        RectTransform rt = badgeGO.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(1f, 0f);
+        rt.anchorMax = new Vector2(1f, 0f);
+        rt.pivot = new Vector2(1f, 0f);
+        rt.anchoredPosition = new Vector2(-4f, 4f);
+        rt.sizeDelta = new Vector2(40f, 22f);
+
+        stackText = badgeGO.GetComponent<TMPro.TextMeshProUGUI>();
+        stackText.fontSize = 13f;
+        stackText.fontStyle = TMPro.FontStyles.Bold;
+        stackText.color = new Color(1f, 0.9f, 0.2f);
+        stackText.alignment = TMPro.TextAlignmentOptions.Right;
+        stackText.raycastTarget = false;
+    }
+
     public void SetDice(RuntimeDiceData dice)
     {
         currentDice = dice;
-        if (dice != null && dice.baseData != null)
+        EnsureStackBadge();
+
+        if (dice != null && dice.isSkillDice)
+        {
+            icon.sprite = DiceVFXManager.LoadSprite("Sprites/Dice/Gold Dice/6");
+            icon.preserveAspect = true;
+            if (stackText != null)
+            {
+                stackText.text = dice.stackCount > 1 ? $"x{dice.stackCount}" : "";
+                stackText.gameObject.SetActive(dice.stackCount > 1);
+            }
+        }
+        else if (dice != null && dice.baseData != null)
         {
             icon.sprite = DiceVFXManager.GetDiceSprite(dice.baseData, dice.upgradeLevel);
             icon.preserveAspect = true;
+            if (stackText != null) stackText.gameObject.SetActive(false);
         }
         else
         {
             icon.sprite = null;
+            if (stackText != null) stackText.gameObject.SetActive(false);
         }
         
         icon.enabled = icon.sprite != null;
-        icon.raycastTarget = true; // ✅ Ensure raycast target for tooltips
+        icon.raycastTarget = true;
     }
 
     public void ClearSlot()
@@ -46,6 +82,7 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         currentDice = null;
         icon.sprite = null;
         icon.enabled = false;
+        if (stackText != null) stackText.gameObject.SetActive(false);
     }
 
     public void OnPointerEnter(PointerEventData eventData)
@@ -79,6 +116,31 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         InventorySlot sourceSlot = droppedObj.GetComponentInParent<InventorySlot>();
         if (sourceSlot != null && sourceSlot != this)
         {
+            // Stack SkillDice
+            if (currentDice != null && sourceSlot.currentDice != null && currentDice.isSkillDice && sourceSlot.currentDice.isSkillDice)
+            {
+                currentDice.stackCount += sourceSlot.currentDice.stackCount;
+                SetDice(currentDice);
+                if (InventoryManager.Instance != null)
+                {
+                    InventoryManager.Instance.RemoveDiceAt(sourceSlot.slotIndex);
+                }
+                return;
+            }
+
+            // Move to empty slot
+            if (currentDice == null && sourceSlot.currentDice != null)
+            {
+                var movedData = sourceSlot.currentDice;
+                if (InventoryManager.Instance != null)
+                {
+                    InventoryManager.Instance.RemoveDiceAt(sourceSlot.slotIndex);
+                    InventoryManager.Instance.inventoryDice.Insert(Mathf.Min(slotIndex, InventoryManager.Instance.inventoryDice.Count), movedData);
+                    InventoryManager.Instance.inventoryUI?.UpdateUI();
+                }
+                return;
+            }
+
             // Merge Logic
             if (currentDice != null && sourceSlot.currentDice != null && currentDice.baseData != null)
             {
@@ -279,6 +341,20 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
             
             if (InventoryManager.Instance != null)
                 InventoryManager.Instance.RemoveDiceAt(slotIndex);
+            return;
+        }
+
+        // Check if dropped on SkillTreeNodeUI
+        var nodeTarget = eventData.hovered.Find(g => g != null && g.GetComponentInParent<SkillTreeNodeUI>() != null)?.GetComponentInParent<SkillTreeNodeUI>();
+        if (nodeTarget != null && currentDice.isSkillDice)
+        {
+            nodeTarget.OnDrop(eventData);
+            return;
+        }
+
+        // SkillDice cannot be placed on the combat board or sold to trash
+        if (currentDice.isSkillDice)
+        {
             return;
         }
 

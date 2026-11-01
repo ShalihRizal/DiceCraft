@@ -127,6 +127,8 @@ public class GameManager : MonoBehaviour
             MapManager.Instance.ResetMap();
         if (ShopManager.Instance != null)
             ShopManager.Instance.ClearLocks();
+        if (ProceduralSkillTreeManager.Instance != null)
+            ProceduralSkillTreeManager.Instance.GenerateNewTree(UnityEngine.Random.Range(1000, 999999));
     }
 
     // =========================================================
@@ -211,6 +213,16 @@ public class GameManager : MonoBehaviour
             speedButtonText = existingSpeedBtn.GetComponentInChildren<TextMeshProUGUI>();
         }
         UpdateSpeedButtonVisuals();
+
+        if (SkillTreeUI.Instance == null)
+        {
+            GameObject stGO = new GameObject("SkillTreeUI");
+            stGO.AddComponent<SkillTreeUI>();
+        }
+        else
+        {
+            SkillTreeUI.Instance.EnsureSkillTreeHUDButton();
+        }
 
         DayHourUI dayHourUI = FindAnyObjectByType<DayHourUI>(FindObjectsInactive.Include);
         if (dayHourUI != null && dayHourUI.dayHourText != null)

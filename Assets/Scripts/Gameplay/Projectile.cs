@@ -171,12 +171,7 @@ public class Projectile : MonoBehaviour
             }
         }
 
-        // 2. Deal damage to the enemy
-        bool wasImmune = hitEnemy.IsCurrentlyImmune();
-        hitEnemy.TakeDamage(damageDealt);
-        AudioManager.Play(isCrit ? SFXType.HitCrit : SFXType.HitNormal, 0.06f);
-
-        // 3. Determine damage type
+        // 2. Determine damage type
         CombatDamageType dmgType = CombatDamageType.Physical;
         if (sourceDice != null && sourceDice.diceData != null && sourceDice.diceData.passive != null)
         {
@@ -186,6 +181,17 @@ public class Projectile : MonoBehaviour
             else if (sourceDice.diceData.passive is PoisonPassive) dmgType = CombatDamageType.Poison;
             else if (sourceDice.diceData.passive is VampirePassive || sourceDice.diceData.passive is AssassinPassive) dmgType = CombatDamageType.Dark;
         }
+
+        // 3. Apply Darwinian Adaptation mitigation if enemy counter-mutated
+        if (DarwinianAdaptationManager.Instance != null)
+        {
+            damageDealt = DarwinianAdaptationManager.Instance.ApplyDamageMitigation(hitEnemy, sourceDice, damageDealt, isCrit, dmgType);
+        }
+
+        // 4. Deal damage to the enemy
+        bool wasImmune = hitEnemy.IsCurrentlyImmune();
+        hitEnemy.TakeDamage(damageDealt);
+        AudioManager.Play(isCrit ? SFXType.HitCrit : SFXType.HitNormal, 0.06f);
 
         // 4. Emit combat events for presentation & telemetry
         if (wasImmune)

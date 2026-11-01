@@ -31,6 +31,11 @@ public class PoisonPassive : DicePassive
         }
 
         float dotDamage = Mathf.Max(1f, Mathf.Round(damageDealt * tickRatio));
+        if (DarwinianAdaptationManager.Instance != null)
+        {
+            dotDamage = DarwinianAdaptationManager.Instance.ApplyPoisonMitigation(dotDamage, ref stacks);
+            activeStacks[enemy] = stacks;
+        }
         CombatEventBus.RaisePoisonApplied(owner, enemy, enemy.transform.position, stacks, dotDamage);
         enemy.StartCoroutine(ApplyPoisonDoT(enemy, dotDamage, ticks, tickInterval));
     }

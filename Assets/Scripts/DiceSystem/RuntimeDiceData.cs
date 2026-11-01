@@ -29,18 +29,38 @@ public class RuntimeDiceData
     public float critChance;
     public float multicastChance;
 
+    public bool isSkillDice = false;
+    public int stackCount = 1;
+
+    public static RuntimeDiceData CreateSkillDice(int count = 1)
+    {
+        RuntimeDiceData sd = new RuntimeDiceData(null);
+        sd.isSkillDice = true;
+        sd.stackCount = Mathf.Max(1, count);
+        sd.diceName = "SkillDice";
+        sd.diceSides = 6;
+        return sd;
+    }
+
     public RuntimeDiceData(DiceData data)
     {
         baseData = data;
         
-        diceSides = data.sides;
-        diceName = data.diceName;
-
-        luck = data.luck / 100f;
-        multicastChance = Mathf.Clamp01(luck * 0.25f);
-
-        // Apply starting stats
-        upgradeLevel = 0; 
+        if (data != null)
+        {
+            diceSides = data.sides;
+            diceName = data.diceName;
+            luck = data.luck / 100f;
+            multicastChance = Mathf.Clamp01(luck * 0.25f);
+            upgradeLevel = 0;
+        }
+        else
+        {
+            diceSides = 6;
+            diceName = "SkillDice";
+            luck = 0f;
+            multicastChance = 0f;
+        }
     }
 
     private void ApplyStatsForLevel(int level)

@@ -80,6 +80,23 @@ public class DiceSpawner : MonoBehaviour
                 SpawnDiceOnRandomFreeCell();
             }
         }
+
+        // Award 1 starting SkillDice so player can unlock their first root skill node
+        if (InventoryManager.Instance != null && InventoryManager.Instance.GetTotalSkillDice() == 0)
+        {
+            InventoryManager.Instance.AddSkillDice(1);
+        }
+
+        // Ensure SkillTreeUI exists to attach HUD button
+        if (SkillTreeUI.Instance == null)
+        {
+            GameObject stGO = new GameObject("SkillTreeUI");
+            stGO.AddComponent<SkillTreeUI>();
+        }
+
+        // Ensure AdjacencyLinkRenderer & DarwinianAdaptationManager exist
+        _ = AdjacencyLinkRenderer.Instance;
+        _ = DarwinianAdaptationManager.Instance;
     }
 
     private DiceData FindDiceByName(string diceName)
