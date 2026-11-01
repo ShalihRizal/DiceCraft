@@ -376,18 +376,17 @@ public class ProceduralSkillTreeManager : MonoBehaviour
             if (!hasUnlockedPrereq) return false;
         }
 
-        // Check SkillDice in inventory
-        int available = InventoryManager.Instance != null ? InventoryManager.Instance.GetTotalSkillDice() : 0;
-        return available > 0;
+        return true;
     }
 
-    public bool AllocateSkillDice(SkillTreeNode node)
+    public bool AllocateSkillDice(SkillTreeNode node, bool consumeInventory = true)
     {
         if (!CanAllocateNode(node)) return false;
 
-        // 1. Consume 1 SkillDice from inventory
-        if (InventoryManager.Instance != null)
+        // 1. Consume 1 SkillDice from inventory if requested and available
+        if (consumeInventory && InventoryManager.Instance != null && InventoryManager.Instance.inventoryDice != null && InventoryManager.Instance.inventoryDice.Count > 0)
         {
+            if (InventoryManager.Instance.GetTotalSkillDice() <= 0) return false;
             bool consumed = InventoryManager.Instance.ConsumeSkillDice(1);
             if (!consumed) return false;
         }

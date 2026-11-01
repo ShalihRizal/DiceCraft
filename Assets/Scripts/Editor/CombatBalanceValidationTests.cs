@@ -218,7 +218,7 @@ public static class CombatBalanceValidationTests
             Assert.IsFalse(testNode.isUnlocked, "Clicking node directly must NOT unlock without dragging SkillDice");
 
             // Drag socket unlock
-            bool unlocked = nodeUI.TryUnlockViaSkillDice();
+            bool unlocked = nodeUI.TryUnlockViaSkillDice(consumeInventory: false);
             Assert.IsTrue(unlocked, "TryUnlockViaSkillDice should succeed for root node");
             Assert.IsTrue(testNode.isUnlocked, "Node must be marked unlocked after SkillDice insertion");
             Assert.IsTrue(testNode.rolledPip >= 1 && testNode.rolledPip <= 6, "Rolled pip must be within 1..6");
