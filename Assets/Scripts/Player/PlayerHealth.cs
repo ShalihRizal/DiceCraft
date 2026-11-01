@@ -170,11 +170,15 @@ public class PlayerHealth : MonoBehaviour
             }
         }
 
-        UpdateUI();
-
-        if (currentHealth <= 0)
+        if (currentHealth <= 0.05f)
         {
+            currentHealth = 0f;
+            UpdateUI();
             Die();
+        }
+        else
+        {
+            UpdateUI();
         }
     }
 
@@ -258,8 +262,9 @@ public class PlayerHealth : MonoBehaviour
         {
             int curHp = Mathf.CeilToInt(currentHealth);
             int maxHp = Mathf.CeilToInt(maxHealth);
+            if (currentHealth > 0f && curHp <= 0) curHp = 1;
             int sh = Mathf.RoundToInt(currentShield);
-            string curHpStr = NumberFormatter.FormatHP(currentHealth);
+            string curHpStr = curHp.ToString();
             string maxHpStr = NumberFormatter.FormatHP(maxHealth);
             if (sh > 0)
             {
@@ -277,17 +282,20 @@ public class PlayerHealth : MonoBehaviour
     {
         if (isDead) return;
         isDead = true;
+        currentHealth = 0f;
 
-        StartCoroutine(HandleDeathSlowdown());
-    }
-
-    IEnumerator HandleDeathSlowdown()
-    {
-        GameEvents.RaisePlayerDied();
-        Time.timeScale = 0.2f;
-        yield return new WaitForSecondsRealtime(1.2f);
+        // Immediately stop combat so dice and enemies cease firing
         if (GameManager.Instance != null)
-            GameManager.Instance.GameOver();
+        {
+            GameManager.Instance.IsCombatActive = false;
+        }
+
+        StopRegen();
+        AudioManager.Play(SFXType.GameOver, 0f);
+        GameEvents.RaisePlayerDied();
+        GameEvents.RaiseGameOver();
+
+        RunSummaryManager.ShowRunSummary(false);
     }
     
     IEnumerator RegenLoop()

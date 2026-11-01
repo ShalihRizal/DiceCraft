@@ -18,7 +18,8 @@ public class UIManager : MonoBehaviour
 
     void ShowGameOver()
     {
-        gameOverPanel.SetActive(true);
+        if (gameOverPanel != null)
+            gameOverPanel.SetActive(false);
     }
 
     public void RestartGame()

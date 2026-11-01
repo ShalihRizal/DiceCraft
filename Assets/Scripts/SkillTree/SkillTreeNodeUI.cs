@@ -492,10 +492,14 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
 
         if (socketOutline != null)
         {
-            socketOutline.DOColor(Color.white, 0.15f).SetLoops(3, LoopType.Yoyo).OnComplete(() =>
-            {
-                if (socketOutline != null) socketOutline.effectColor = new Color(1f, 0.85f, 0.25f, 1f);
-            });
+            socketOutline.DOKill();
+            socketOutline.DOColor(Color.white, 0.15f)
+                .SetLoops(3, LoopType.Yoyo)
+                .SetLink(socketOutline.gameObject)
+                .OnComplete(() =>
+                {
+                    if (socketOutline != null) socketOutline.effectColor = new Color(1f, 0.85f, 0.25f, 1f);
+                });
         }
     }
 
@@ -514,6 +518,9 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             socketPulseTween.Kill();
             socketPulseTween = null;
         }
+        if (socketOutline != null) socketOutline.DOKill();
+        if (socketText != null) socketText.DOKill();
+        if (socketImage != null) socketImage.DOKill();
         transform.DOKill();
     }
 }

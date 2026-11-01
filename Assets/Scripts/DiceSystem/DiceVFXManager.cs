@@ -62,6 +62,7 @@ public class DiceVFXManager : MonoBehaviour
     void Awake()
     {
         _isShuttingDown = false;
+        DOTween.SetTweensCapacity(1250, 250);
         if (_instance != null && _instance != this)
         {
             Destroy(gameObject);
@@ -921,9 +922,10 @@ public class DiceVFXManager : MonoBehaviour
     private void SpawnRadialSparks(Vector3 pos, Color colA, Color colB, int count, float radius, float duration, float startScale)
     {
         if (starSprite == null || _isShuttingDown) return;
-        float angleStep = 360f / Mathf.Max(1, count);
+        int sparkCount = Mathf.Clamp(count, 3, 6);
+        float angleStep = 360f / sparkCount;
 
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < sparkCount; i++)
         {
             float angleDeg = i * angleStep + Random.Range(-15f, 15f);
             float rad = angleDeg * Mathf.Deg2Rad;

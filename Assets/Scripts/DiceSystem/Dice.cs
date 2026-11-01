@@ -221,6 +221,18 @@ public class Dice : MonoBehaviour
     {
         while (true)
         {
+            if (GameManager.Instance != null && !GameManager.Instance.IsCombatActive)
+            {
+                yield return null;
+                continue;
+            }
+
+            if (PlayerHealth.Instance != null && PlayerHealth.Instance.currentHealth <= 0)
+            {
+                yield return null;
+                continue;
+            }
+
             // 🛑 Wait if no enemies are present
             if (EnemySpawner.activeEnemies.Count == 0)
             {
@@ -240,6 +252,12 @@ public class Dice : MonoBehaviour
             float timer = 0f;
             while (timer < waitBeforeRoll)
             {
+                if (GameManager.Instance != null && !GameManager.Instance.IsCombatActive)
+                {
+                    yield return null;
+                    continue;
+                }
+
                 if (EnemySpawner.activeEnemies.Count == 0)
                 {
                     yield return null;
@@ -252,7 +270,7 @@ public class Dice : MonoBehaviour
             }
 
             // Double check before rolling & firing
-            if (EnemySpawner.activeEnemies.Count > 0)
+            if (EnemySpawner.activeEnemies.Count > 0 && (GameManager.Instance == null || GameManager.Instance.IsCombatActive))
             {
                 AudioManager.Play(SFXType.DiceRoll, 0.08f);
                 int rolledValue = Random.Range(1, Mathf.Max(2, runtimeStats.diceSides + 1));

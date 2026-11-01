@@ -563,6 +563,8 @@ public class Enemy : MonoBehaviour
     void Update()
     {
         if (isDead) return;
+        if (GameManager.Instance != null && !GameManager.Instance.IsCombatActive) return;
+        if (PlayerHealth.Instance != null && PlayerHealth.Instance.currentHealth <= 0) return;
 
         timer += Time.deltaTime;
 

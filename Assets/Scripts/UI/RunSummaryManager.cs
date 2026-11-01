@@ -31,7 +31,7 @@ public class RunSummaryManager : MonoBehaviour
         if (_isSummaryActive && _activeSummaryModal != null) return;
         _isSummaryActive = true;
 
-        Canvas canvas = FindAnyObjectByType<Canvas>();
+        Canvas canvas = FindMainCanvas();
         if (canvas == null)
         {
             Debug.LogWarning("[RunSummaryManager] No Canvas found in scene to mount summary modal.");
@@ -88,9 +88,13 @@ public class RunSummaryManager : MonoBehaviour
         AudioManager.Play(isVictory ? SFXType.Victory : SFXType.GameOver, 0f);
 
         // 1. Root Overlay
-        _activeSummaryModal = new GameObject("RunSummaryModal", typeof(RectTransform), typeof(Image));
+        _activeSummaryModal = new GameObject("RunSummaryModal", typeof(RectTransform), typeof(Image), typeof(Canvas), typeof(GraphicRaycaster));
         _activeSummaryModal.transform.SetParent(canvas.transform, false);
         _activeSummaryModal.transform.SetAsLastSibling();
+
+        Canvas modalCanvas = _activeSummaryModal.GetComponent<Canvas>();
+        modalCanvas.overrideSorting = true;
+        modalCanvas.sortingOrder = 1000;
 
         RectTransform rootRect = _activeSummaryModal.GetComponent<RectTransform>();
         rootRect.anchorMin = Vector2.zero;
@@ -337,5 +341,18 @@ public class RunSummaryManager : MonoBehaviour
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.color = Color.white;
+    }
+
+    private static Canvas FindMainCanvas()
+    {
+        Canvas[] canvases = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude);
+        if (canvases == null || canvases.Length == 0) return null;
+
+        foreach (var c in canvases)
+        {
+            if (c.isRootCanvas && c.renderMode != RenderMode.WorldSpace)
+                return c;
+        }
+        return canvases[0];
     }
 }
