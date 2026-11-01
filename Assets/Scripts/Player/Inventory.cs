@@ -7,7 +7,7 @@ public class Inventory : MonoBehaviour
     public static Inventory Instance;
     public Transform inventoryContainer; // UI panel container
     public GameObject inventorySlotPrefab;
-    public int maxSlots = 5;
+    public int maxSlots = 16;
 
     private List<Transform> slots = new List<Transform>();
     private HashSet<Transform> occupiedSlots = new HashSet<Transform>();

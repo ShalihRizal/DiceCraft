@@ -2,8 +2,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The Bazaar-style radial cooldown sweep indicator.
-/// Renders a circular fill around/beneath the dice indicating attack timer progress during combat.
+/// Random Dice-style attack recharge indicator.
+/// Renders a sleek, compact horizontal bar directly at the bottom edge of the die
+/// showing real-time attack cooldown progress during combat.
 /// </summary>
 [RequireComponent(typeof(Dice))]
 public class DiceCooldownGauge : MonoBehaviour
@@ -11,15 +12,15 @@ public class DiceCooldownGauge : MonoBehaviour
     private Dice ownerDice;
     private GameObject canvasGO;
     private Image fillImage;
-    private Image bgRingImage;
+    private Image bgBarImage;
     private Canvas worldCanvas;
 
-    private static Sprite s_CircleSprite;
+    private static Sprite s_WhiteSprite;
 
     private void Awake()
     {
         ownerDice = GetComponent<Dice>();
-        EnsureCircleSprite();
+        EnsureWhiteSprite();
         CreateGaugeUI();
     }
 
@@ -51,14 +52,14 @@ public class DiceCooldownGauge : MonoBehaviour
 
         if (canvasGO != null && !canvasGO.activeSelf) canvasGO.SetActive(true);
 
-        float progress = ownerDice.CooldownProgress;
+        float progress = Mathf.Clamp01(ownerDice.CooldownProgress);
         fillImage.fillAmount = progress;
 
-        // Visual ramp from cyan/blue to warm gold as attack approaches
+        // Smooth energy transition: cyan electric recharge -> crisp glowing gold/white when ready
         Color rampColor = Color.Lerp(
-            new Color(0.25f, 0.75f, 1f, 0.65f),
-            new Color(1f, 0.88f, 0.35f, 0.95f),
-            progress
+            new Color(0.20f, 0.82f, 1f, 0.90f),
+            new Color(1f, 0.94f, 0.40f, 1f),
+            progress * progress // Quadratic ease towards full charge
         );
         fillImage.color = rampColor;
     }
@@ -89,21 +90,22 @@ public class DiceCooldownGauge : MonoBehaviour
     {
         if (canvasGO != null) return;
 
-        canvasGO = new GameObject("CooldownGaugeCanvas", typeof(RectTransform), typeof(Canvas));
+        canvasGO = new GameObject("RandomDiceRechargeGauge", typeof(RectTransform), typeof(Canvas));
         canvasGO.transform.SetParent(transform, false);
-        canvasGO.transform.localPosition = new Vector3(0f, 0f, 0.05f); // Slightly in front/behind dice
+        // Position at bottom foot of die, slightly forward in Z to render over die art
+        canvasGO.transform.localPosition = new Vector3(0f, -0.46f, -0.05f);
 
         worldCanvas = canvasGO.GetComponent<Canvas>();
         worldCanvas.renderMode = RenderMode.WorldSpace;
         worldCanvas.sortingLayerName = "Default";
-        worldCanvas.sortingOrder = 3;
+        worldCanvas.sortingOrder = 8; // In front of dice base sprite
 
         RectTransform crt = canvasGO.GetComponent<RectTransform>();
-        crt.sizeDelta = new Vector2(1.25f, 1.25f);
+        crt.sizeDelta = new Vector2(0.85f, 0.10f);
         crt.localScale = Vector3.one;
 
-        // 1. Background Track Ring
-        GameObject bgGO = new GameObject("BgRing", typeof(RectTransform), typeof(Image));
+        // 1. Dark background bar with subtle outline
+        GameObject bgGO = new GameObject("BgBar", typeof(RectTransform), typeof(Image), typeof(Outline));
         bgGO.transform.SetParent(canvasGO.transform, false);
         RectTransform brt = bgGO.GetComponent<RectTransform>();
         brt.anchorMin = Vector2.zero;
@@ -111,64 +113,48 @@ public class DiceCooldownGauge : MonoBehaviour
         brt.offsetMin = Vector2.zero;
         brt.offsetMax = Vector2.zero;
 
-        bgRingImage = bgGO.GetComponent<Image>();
-        bgRingImage.sprite = s_CircleSprite;
-        bgRingImage.type = Image.Type.Simple;
-        bgRingImage.color = new Color(0.06f, 0.10f, 0.16f, 0.45f);
-        bgRingImage.raycastTarget = false;
+        bgBarImage = bgGO.GetComponent<Image>();
+        bgBarImage.sprite = s_WhiteSprite;
+        bgBarImage.type = Image.Type.Simple;
+        bgBarImage.color = new Color(0.04f, 0.06f, 0.10f, 0.85f);
+        bgBarImage.raycastTarget = false;
 
-        // 2. Radial Sweep Fill
-        GameObject fillGO = new GameObject("SweepFill", typeof(RectTransform), typeof(Image));
+        Outline bgOutline = bgGO.GetComponent<Outline>();
+        bgOutline.effectColor = new Color(0.18f, 0.28f, 0.42f, 0.75f);
+        bgOutline.effectDistance = new Vector2(0.015f, -0.015f);
+
+        // 2. Horizontal recharge fill
+        GameObject fillGO = new GameObject("RechargeFill", typeof(RectTransform), typeof(Image));
         fillGO.transform.SetParent(canvasGO.transform, false);
         RectTransform frt = fillGO.GetComponent<RectTransform>();
         frt.anchorMin = Vector2.zero;
         frt.anchorMax = Vector2.one;
-        frt.offsetMin = Vector2.zero;
-        frt.offsetMax = Vector2.zero;
+        frt.offsetMin = new Vector2(0.015f, 0.015f); // 1.5% inset from border
+        frt.offsetMax = new Vector2(-0.015f, -0.015f);
 
         fillImage = fillGO.GetComponent<Image>();
-        fillImage.sprite = s_CircleSprite;
+        fillImage.sprite = s_WhiteSprite;
         fillImage.type = Image.Type.Filled;
-        fillImage.fillMethod = Image.FillMethod.Radial360;
-        fillImage.fillOrigin = (int)Image.Origin360.Top;
-        fillImage.fillClockwise = true;
+        fillImage.fillMethod = Image.FillMethod.Horizontal;
+        fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
         fillImage.fillAmount = 0f;
-        fillImage.color = new Color(0.25f, 0.75f, 1f, 0.85f);
+        fillImage.color = new Color(0.20f, 0.82f, 1f, 0.90f);
         fillImage.raycastTarget = false;
 
         canvasGO.SetActive(false);
     }
 
-    private static void EnsureCircleSprite()
+    private static void EnsureWhiteSprite()
     {
-        if (s_CircleSprite != null) return;
+        if (s_WhiteSprite != null) return;
 
-        int size = 64;
-        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        Texture2D tex = new Texture2D(16, 16, TextureFormat.RGBA32, false);
         tex.filterMode = FilterMode.Bilinear;
-        float center = size * 0.5f;
-        float outerR = size * 0.48f;
-        float innerR = size * 0.38f; // Ring thickness ~10px
-
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-            {
-                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(center, center));
-                if (d <= outerR && d >= innerR)
-                {
-                    float edgeA = Mathf.Clamp01((outerR - d) / 1.2f);
-                    float edgeB = Mathf.Clamp01((d - innerR) / 1.2f);
-                    float alpha = Mathf.Min(edgeA, edgeB);
-                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
-                }
-                else
-                {
-                    tex.SetPixel(x, y, Color.clear);
-                }
-            }
-        }
+        Color[] colors = new Color[16 * 16];
+        for (int i = 0; i < colors.Length; i++) colors[i] = Color.white;
+        tex.SetPixels(colors);
         tex.Apply();
-        s_CircleSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 64f);
+
+        s_WhiteSprite = Sprite.Create(tex, new Rect(0, 0, 16, 16), new Vector2(0.5f, 0.5f), 16f);
     }
 }

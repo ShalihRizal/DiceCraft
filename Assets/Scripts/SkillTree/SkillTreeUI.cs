@@ -121,7 +121,7 @@ public class SkillTreeUI : MonoBehaviour
         int available = InventoryManager.Instance != null ? InventoryManager.Instance.GetTotalSkillDice() : 0;
         if (available > 0)
         {
-            hudButtonText.text = $"SKILL TREE <color=#FFD700>(🎲 {available})</color>";
+            hudButtonText.text = $"SKILL TREE <color=#FFD700>[SD: {available}]</color>";
             if (hudButtonImage != null)
                 hudButtonImage.color = new Color(0.20f, 0.30f, 0.48f, 0.98f);
         }
@@ -297,7 +297,7 @@ public class SkillTreeUI : MonoBehaviour
         int available = InventoryManager.Instance != null ? InventoryManager.Instance.GetTotalSkillDice() : 0;
         if (diceCounterText != null)
         {
-            diceCounterText.text = $"SkillDice Available: <color=#FFD700><b>🎲 {available}</b></color>";
+            diceCounterText.text = $"SkillDice Available: <color=#FFD700><b>[{available}]</b></color>";
         }
 
         UpdateHUDButtonState();
@@ -318,7 +318,7 @@ public class SkillTreeUI : MonoBehaviour
         // 1. Spawn/Update Node Views
         while (nodeViews.Count < nodes.Count)
         {
-            GameObject nGO = new GameObject("SkillNodeView");
+            GameObject nGO = new GameObject("SkillNodeView", typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
             nGO.transform.SetParent(treeContainer, false);
             SkillTreeNodeUI view = nGO.AddComponent<SkillTreeNodeUI>();
             nodeViews.Add(view);

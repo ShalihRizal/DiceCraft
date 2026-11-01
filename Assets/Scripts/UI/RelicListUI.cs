@@ -45,8 +45,8 @@ public class RelicListUI : MonoBehaviour
             rootRect.anchorMin = new Vector2(1f, 1f);
             rootRect.anchorMax = new Vector2(1f, 1f);
             rootRect.pivot = new Vector2(1f, 1f);
-            rootRect.anchoredPosition = new Vector2(-24f, -56f);
-            rootRect.sizeDelta = new Vector2(220f, 300f);
+            rootRect.anchoredPosition = new Vector2(-20f, -20f);
+            rootRect.sizeDelta = new Vector2(240f, 260f);
         }
 
         Transform counterTr = transform.Find("RelicCounterText");
@@ -60,13 +60,14 @@ public class RelicListUI : MonoBehaviour
                 counterRect.anchorMax = new Vector2(1f, 1f);
                 counterRect.pivot = new Vector2(1f, 1f);
                 counterRect.anchoredPosition = new Vector2(0f, 0f);
-                counterRect.sizeDelta = new Vector2(0f, 28f);
+                counterRect.sizeDelta = new Vector2(0f, 26f);
             }
             if (relicCounterText != null)
             {
-                relicCounterText.fontSize = 18f;
+                relicCounterText.fontSize = 16f;
+                relicCounterText.fontStyle = FontStyles.Bold;
                 relicCounterText.alignment = TextAlignmentOptions.MidlineRight;
-                relicCounterText.color = new Color(0.85f, 0.9f, 1f, 0.9f);
+                relicCounterText.color = new Color(0.9f, 0.94f, 1f, 0.95f);
             }
         }
 
@@ -75,20 +76,20 @@ public class RelicListUI : MonoBehaviour
             RectTransform containerRect = container.GetComponent<RectTransform>();
             if (containerRect != null)
             {
-                containerRect.anchorMin = new Vector2(1f, 1f);
+                containerRect.anchorMin = new Vector2(0f, 0f);
                 containerRect.anchorMax = new Vector2(1f, 1f);
                 containerRect.pivot = new Vector2(1f, 1f);
-                containerRect.anchoredPosition = new Vector2(0f, -32f);
-                containerRect.sizeDelta = new Vector2(220f, 260f);
+                containerRect.anchoredPosition = new Vector2(0f, -30f);
+                containerRect.sizeDelta = new Vector2(0f, -30f);
             }
 
             GridLayoutGroup grid = container.GetComponent<GridLayoutGroup>();
             if (grid != null)
             {
-                grid.cellSize = new Vector2(64f, 64f);
-                grid.spacing = new Vector2(10f, 10f);
+                grid.cellSize = new Vector2(48f, 48f);
+                grid.spacing = new Vector2(8f, 8f);
                 grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-                grid.constraintCount = 3;
+                grid.constraintCount = 4;
                 grid.startCorner = GridLayoutGroup.Corner.UpperRight;
                 grid.childAlignment = TextAnchor.UpperRight;
             }

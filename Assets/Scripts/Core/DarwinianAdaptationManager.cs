@@ -296,7 +296,7 @@ public class DarwinianAdaptationManager : MonoBehaviour
         TextMeshProUGUI text = hudMutationBanner.GetComponentInChildren<TextMeshProUGUI>();
         if (text != null)
         {
-            text.text = $"🧬 <color=#FF4466>ADAPTATION:</color> {desc}";
+            text.text = $"<color=#FF4466>[ADAPTATION]</color> {desc}";
         }
     }
 

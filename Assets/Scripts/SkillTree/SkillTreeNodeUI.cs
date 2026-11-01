@@ -7,6 +7,7 @@ using TMPro;
 /// Visual presentation and interaction controller for a single node in the procedural skill tree.
 /// Supports clicking or dropping a SkillDice to allocate and roll 1-6 pips.
 /// </summary>
+[RequireComponent(typeof(RectTransform))]
 public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IDropHandler
 {
     public SkillTreeNode nodeData { get; private set; }
@@ -170,7 +171,7 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             outline.effectDistance = new Vector2(2.5f, -2.5f);
 
             badgeObj.SetActive(true);
-            badgeText.text = $"🎲 {nodeData.rolledPip}";
+            badgeText.text = $"★ {nodeData.rolledPip}";
             badgeText.color = new Color(1f, 0.92f, 0.40f);
 
             string valStr = FormatValue(nodeData.GetCalculatedValue());
@@ -200,7 +201,7 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             outline.effectDistance = new Vector2(1.5f, -1.5f);
 
             badgeObj.SetActive(true);
-            badgeText.text = "🔒";
+            badgeText.text = "LOCKED";
             badgeText.color = new Color(0.6f, 0.65f, 0.72f);
 
             string rangeStr = GetPotentialRange(nodeData);

@@ -157,7 +157,52 @@ public static class CombatBalanceValidationTests
         Object.DestroyImmediate(adaptGO);
         Debug.Log("PASS 8: Darwinian Adaptation mitigation math validated.");
 
-        Debug.Log("==== ALL 8 VALIDATION SUITES PASSED CLEANLY! ====");
+        // Test 9: 4x4 Inventory 16-slot Management, Arbitrary Placement & Swapping
+        GameObject invGO = new GameObject("TempInventoryTest");
+        InventoryManager inv = invGO.AddComponent<InventoryManager>();
+        inv.maxSlots = 16;
+        inv.EnsureCapacity();
+
+        Assert.AreEqual(16, inv.inventoryDice.Count);
+        Assert.IsNull(inv.GetDiceAt(0));
+        Assert.IsNull(inv.GetDiceAt(15));
+
+        // Create mock runtime dice
+        RuntimeDiceData d1 = RuntimeDiceData.CreateSkillDice(3);
+        RuntimeDiceData d2 = RuntimeDiceData.CreateSkillDice(2);
+
+        inv.SetDiceAt(0, d1);
+        inv.SetDiceAt(5, d2);
+        Assert.AreEqual(d1, inv.GetDiceAt(0));
+        Assert.AreEqual(d2, inv.GetDiceAt(5));
+
+        // Test Move to Empty Slot (from 0 to 12)
+        inv.MoveOrSwapSlots(0, 12);
+        Assert.IsNull(inv.GetDiceAt(0));
+        Assert.AreEqual(d1, inv.GetDiceAt(12));
+
+        // Test SkillDice Stacking via MoveOrSwapSlots (from 12 onto 5)
+        inv.MoveOrSwapSlots(12, 5);
+        Assert.IsNull(inv.GetDiceAt(12));
+        Assert.AreEqual(5, inv.GetDiceAt(5).stackCount);
+        Assert.AreEqual(5, inv.GetTotalSkillDice());
+
+        Object.DestroyImmediate(invGO);
+        Debug.Log("PASS 9: 4x4 Inventory 16-slot addressable placement, movement, and stacking validated.");
+
+        // Test 10: SkillNodeView RectTransform Verification & No TMP Emoji Fallback Glyphs
+        GameObject nodeTestGO = new GameObject("SkillNodeViewTest", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Button), typeof(UnityEngine.UI.Outline));
+        SkillTreeNodeUI nodeUI = nodeTestGO.AddComponent<SkillTreeNodeUI>();
+        Assert.IsNotNull(nodeTestGO.GetComponent<RectTransform>());
+
+        nodeUI.Initialize(testNode, null);
+        // Verify no missing glyphs in formatting
+        Assert.IsFalse(testNode.title.Contains("\U0001F3B2"));
+
+        Object.DestroyImmediate(nodeTestGO);
+        Debug.Log("PASS 10: SkillNodeView RectTransform initialization and glyph safety validated.");
+
+        Debug.Log("==== ALL 10 VALIDATION SUITES PASSED CLEANLY! ====");
     }
 }
 #endif

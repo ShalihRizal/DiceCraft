@@ -9,7 +9,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5489736784811423283}
-  - component: {fileID: 7716227393305434506}
   - component: {fileID: 2825743039185043817}
   m_Layer: 0
   m_Name: BossTraitIcon
@@ -41,26 +40,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &7716227393305434506
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1593322032461044284}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7ef8c5f53a2dfcf4481029f2d9509092, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BossTraitIcon
-  iconImage: {fileID: 775007709548200919}
-  backgroundImage: {fileID: 7937628047494060431}
-  triggeredOverlay: {fileID: 6318446362373369339}
-  cooldownText: {fileID: 0}
-  normalColor: {r: 1, g: 1, b: 1, a: 1}
-  triggeredColor: {r: 0, g: 1, b: 0, a: 1}
-  passiveColor: {r: 0.5, g: 0.5, b: 1, a: 1}
-  trait: {fileID: 0}
 --- !u!225 &2825743039185043817
 CanvasGroup:
   m_ObjectHideFlags: 0

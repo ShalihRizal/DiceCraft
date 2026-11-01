@@ -27,8 +27,33 @@ public class RelicIconUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
         relicData = data;
         if (data == null) return;
 
+        // Enforce child rects so they scale cleanly with GridLayoutGroup
+        if (backgroundImage != null)
+        {
+            var brt = backgroundImage.rectTransform;
+            brt.anchorMin = Vector2.zero;
+            brt.anchorMax = Vector2.one;
+            brt.offsetMin = Vector2.zero;
+            brt.offsetMax = Vector2.zero;
+        }
+
+        if (borderImage != null)
+        {
+            var brt = borderImage.rectTransform;
+            brt.anchorMin = Vector2.zero;
+            brt.anchorMax = Vector2.one;
+            brt.offsetMin = Vector2.zero;
+            brt.offsetMax = Vector2.zero;
+        }
+
         if (iconImage != null)
         {
+            var irt = iconImage.rectTransform;
+            irt.anchorMin = Vector2.zero;
+            irt.anchorMax = Vector2.one;
+            irt.offsetMin = new Vector2(4f, 4f);
+            irt.offsetMax = new Vector2(-4f, -4f);
+
             Sprite resolved = DiceVFXManager.GetRelicSprite(data);
             if (resolved == null) resolved = data.icon;
             iconImage.sprite = resolved;
@@ -47,11 +72,36 @@ public class RelicIconUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
         }
 
         // Apply Rarity Visuals
+        Color rarityCol = GetRarityFallbackColor(data.rarity);
+        bool hasThemeBg = false;
+        bool hasThemeBorder = false;
+
         if (rarityThemes != null && rarityThemes.Count > 0)
         {
             var theme = rarityThemes.Find(t => t.rarity == data.rarity);
-            if (backgroundImage != null && theme.background != null) backgroundImage.sprite = theme.background;
-            if (borderImage != null && theme.border != null) borderImage.sprite = theme.border;
+            if (theme.background != null && backgroundImage != null)
+            {
+                backgroundImage.sprite = theme.background;
+                backgroundImage.color = Color.white;
+                hasThemeBg = true;
+            }
+            if (theme.border != null && borderImage != null)
+            {
+                borderImage.sprite = theme.border;
+                borderImage.color = Color.white;
+                hasThemeBorder = true;
+            }
+        }
+
+        if (!hasThemeBg && backgroundImage != null)
+        {
+            // Sleek dark frame instead of raw white square
+            backgroundImage.color = new Color(0.10f, 0.13f, 0.20f, 0.92f);
+        }
+
+        if (!hasThemeBorder && borderImage != null)
+        {
+            borderImage.color = rarityCol;
         }
 
         UpdateCounterText();

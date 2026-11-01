@@ -112,64 +112,13 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         GameObject droppedObj = eventData.pointerDrag;
         if (droppedObj == null) return;
 
-        // Case 1: Dropped from another Inventory Slot
+        // Case 1: Dropped from another Inventory Slot (Move, Swap, Stack, or Merge)
         InventorySlot sourceSlot = droppedObj.GetComponentInParent<InventorySlot>();
         if (sourceSlot != null && sourceSlot != this)
         {
-            // Stack SkillDice
-            if (currentDice != null && sourceSlot.currentDice != null && currentDice.isSkillDice && sourceSlot.currentDice.isSkillDice)
+            if (InventoryManager.Instance != null)
             {
-                currentDice.stackCount += sourceSlot.currentDice.stackCount;
-                SetDice(currentDice);
-                if (InventoryManager.Instance != null)
-                {
-                    InventoryManager.Instance.RemoveDiceAt(sourceSlot.slotIndex);
-                }
-                return;
-            }
-
-            // Move to empty slot
-            if (currentDice == null && sourceSlot.currentDice != null)
-            {
-                var movedData = sourceSlot.currentDice;
-                if (InventoryManager.Instance != null)
-                {
-                    InventoryManager.Instance.RemoveDiceAt(sourceSlot.slotIndex);
-                    InventoryManager.Instance.inventoryDice.Insert(Mathf.Min(slotIndex, InventoryManager.Instance.inventoryDice.Count), movedData);
-                    InventoryManager.Instance.inventoryUI?.UpdateUI();
-                }
-                return;
-            }
-
-            // Merge Logic
-            if (currentDice != null && sourceSlot.currentDice != null && currentDice.baseData != null)
-            {
-                if (currentDice.baseData == sourceSlot.currentDice.baseData && 
-                    currentDice.upgradeLevel == sourceSlot.currentDice.upgradeLevel &&
-                    currentDice.upgradeLevel < currentDice.baseData.maxUpgradeLevel)
-                {
-                    // Upgrade THIS slot
-                    currentDice.upgradeLevel++;
-                    SetDice(currentDice); // Refresh UI
-                    
-                    // 🪞 Process Duplicator counter and spawning for inventory-to-inventory merge
-                    if (GameManager.Instance != null)
-                    {
-                        GameManager.Instance.ProcessDuplicatorOnMerge(currentDice.baseData, currentDice.upgradeLevel);
-                    }
-                    else if (RelicManager.Instance != null)
-                    {
-                        RelicManager.Instance.IncrementDuplicatorCounter();
-                    }
-                    
-                    // Remove source
-                    if (InventoryManager.Instance != null)
-                    {
-                        InventoryManager.Instance.RemoveDiceAt(sourceSlot.slotIndex);
-                    }
-
-                    return;
-                }
+                InventoryManager.Instance.MoveOrSwapSlots(sourceSlot.slotIndex, this.slotIndex);
             }
             return;
         }
@@ -214,6 +163,26 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
                 
                 Debug.Log("✅ Merged board dice into inventory!");
                 return;
+            }
+
+            // Check if we can store directly into this empty inventory slot
+            if (currentDice == null && InventoryManager.Instance != null)
+            {
+                if (InventoryManager.Instance.SetDiceAt(slotIndex, diceDrag.diceScript.runtimeStats))
+                {
+                    DiceSpawner spawner = FindAnyObjectByType<DiceSpawner>();
+                    if (spawner != null && diceDrag.parentCell != null)
+                    {
+                        spawner.ReleaseCell(diceDrag.parentCell);
+                    }
+                    if (diceDrag.diceScript != null)
+                    {
+                        diceDrag.diceScript.NotifyRemoval(diceDrag.transform.position);
+                    }
+                    Destroy(diceDrag.gameObject);
+                    Debug.Log($"Stored board dice into inventory slot {slotIndex}!");
+                    return;
+                }
             }
         }
     }

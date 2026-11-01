@@ -346,7 +346,22 @@ public class DiceDrag : MonoBehaviour
                 }
             }
 
-            // 2. Otherwise, if dropped over Inventory UI, try to store the dice in an empty inventory slot
+            // 2. Check if dropped directly onto an empty inventory slot
+            if (hoveredSlot != null && hoveredSlot.currentDice == null && InventoryManager.Instance != null && diceScript != null)
+            {
+                if (InventoryManager.Instance.SetDiceAt(hoveredSlot.slotIndex, diceScript.runtimeStats))
+                {
+                    if (spawner != null && parentCell != null)
+                        spawner.ReleaseCell(parentCell);
+
+                    diceScript.NotifyRemoval(originalPosition);
+                    DOTween.Kill(transform);
+                    Destroy(gameObject);
+                    return;
+                }
+            }
+
+            // 3. Otherwise, if dropped generally over Inventory UI, store in the first available slot
             if (isOverInventoryUI && InventoryManager.Instance != null && diceScript != null)
             {
                 if (InventoryManager.Instance.AddDice(diceScript.runtimeStats))
