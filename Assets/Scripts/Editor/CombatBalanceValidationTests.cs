@@ -117,6 +117,7 @@ public static class CombatBalanceValidationTests
         {
             id = "test_percent",
             title = "Test Percent",
+            description = "+[Val]% Global Damage",
             category = SkillNodeCategory.Stat,
             effectType = SkillEffectType.PercentDamage,
             baseValue = 0.04f,
@@ -130,6 +131,7 @@ public static class CombatBalanceValidationTests
         {
             id = "test_flat",
             title = "Test Flat",
+            description = "+[Val] Flat DMG",
             category = SkillNodeCategory.Stat,
             effectType = SkillEffectType.FlatDamage,
             baseValue = 1f,
@@ -141,95 +143,113 @@ public static class CombatBalanceValidationTests
 
         // Test 8: Darwinian Adaptation Calculations
         GameObject adaptGO = new GameObject("TempAdaptationTest");
-        DarwinianAdaptationManager adapt = adaptGO.AddComponent<DarwinianAdaptationManager>();
+        try
+        {
+            DarwinianAdaptationManager adapt = adaptGO.AddComponent<DarwinianAdaptationManager>();
 
-        // Molten Carapace (Counter Fire): reduces 10 damage to 6.5
-        // Reflection on Fire
-        float fireDmg = 10f;
-        // Test damage mitigation formula directly
-        float mitigatedFire = fireDmg * 0.65f;
-        Assert.AreEqual(6.5f, mitigatedFire, 0.01f);
+            // Molten Carapace (Counter Fire): reduces 10 damage to 6.5
+            float fireDmg = 10f;
+            float mitigatedFire = fireDmg * 0.65f;
+            Assert.AreEqual(6.5f, mitigatedFire, 0.01f);
 
-        // Glacial Sunder (Shield bonus damage): 5 base damage + 2 = 7 damage to shields
-        float shieldDmg = 5f + 2f;
-        Assert.AreEqual(7f, shieldDmg);
-
-        Object.DestroyImmediate(adaptGO);
-        Debug.Log("PASS 8: Darwinian Adaptation mitigation math validated.");
+            // Glacial Sunder (Shield bonus damage): 5 base damage + 2 = 7 damage to shields
+            float shieldDmg = 5f + 2f;
+            Assert.AreEqual(7f, shieldDmg);
+            Debug.Log("PASS 8: Darwinian Adaptation mitigation math validated.");
+        }
+        finally
+        {
+            if (adaptGO != null) Object.DestroyImmediate(adaptGO);
+        }
 
         // Test 9: 4x4 Inventory 16-slot Management, Arbitrary Placement & Swapping
         GameObject invGO = new GameObject("TempInventoryTest");
-        InventoryManager inv = invGO.AddComponent<InventoryManager>();
-        inv.maxSlots = 16;
-        inv.EnsureCapacity();
+        try
+        {
+            InventoryManager inv = invGO.AddComponent<InventoryManager>();
+            inv.maxSlots = 16;
+            inv.EnsureCapacity();
 
-        Assert.AreEqual(16, inv.inventoryDice.Count);
-        Assert.IsNull(inv.GetDiceAt(0));
-        Assert.IsNull(inv.GetDiceAt(15));
+            Assert.AreEqual(16, inv.inventoryDice.Count);
+            Assert.IsNull(inv.GetDiceAt(0));
+            Assert.IsNull(inv.GetDiceAt(15));
 
-        // Create mock runtime dice
-        RuntimeDiceData d1 = RuntimeDiceData.CreateSkillDice(3);
-        RuntimeDiceData d2 = RuntimeDiceData.CreateSkillDice(2);
+            // Create mock runtime dice
+            RuntimeDiceData d1 = RuntimeDiceData.CreateSkillDice(3);
+            RuntimeDiceData d2 = RuntimeDiceData.CreateSkillDice(2);
 
-        inv.SetDiceAt(0, d1);
-        inv.SetDiceAt(5, d2);
-        Assert.AreEqual(d1, inv.GetDiceAt(0));
-        Assert.AreEqual(d2, inv.GetDiceAt(5));
+            inv.SetDiceAt(0, d1);
+            inv.SetDiceAt(5, d2);
+            Assert.AreEqual(d1, inv.GetDiceAt(0));
+            Assert.AreEqual(d2, inv.GetDiceAt(5));
 
-        // Test Move to Empty Slot (from 0 to 12)
-        inv.MoveOrSwapSlots(0, 12);
-        Assert.IsNull(inv.GetDiceAt(0));
-        Assert.AreEqual(d1, inv.GetDiceAt(12));
+            // Test Move to Empty Slot (from 0 to 12)
+            inv.MoveOrSwapSlots(0, 12);
+            Assert.IsNull(inv.GetDiceAt(0));
+            Assert.AreEqual(d1, inv.GetDiceAt(12));
 
-        // Test SkillDice Stacking via MoveOrSwapSlots (from 12 onto 5)
-        inv.MoveOrSwapSlots(12, 5);
-        Assert.IsNull(inv.GetDiceAt(12));
-        Assert.AreEqual(5, inv.GetDiceAt(5).stackCount);
-        Assert.AreEqual(5, inv.GetTotalSkillDice());
-
-        Object.DestroyImmediate(invGO);
-        Debug.Log("PASS 9: 4x4 Inventory 16-slot addressable placement, movement, and stacking validated.");
+            // Test SkillDice Stacking via MoveOrSwapSlots (from 12 onto 5)
+            inv.MoveOrSwapSlots(12, 5);
+            Assert.IsNull(inv.GetDiceAt(12));
+            Assert.AreEqual(5, inv.GetDiceAt(5).stackCount);
+            Assert.AreEqual(5, inv.GetTotalSkillDice());
+            Debug.Log("PASS 9: 4x4 Inventory 16-slot addressable placement, movement, and stacking validated.");
+        }
+        finally
+        {
+            if (invGO != null) Object.DestroyImmediate(invGO);
+        }
 
         // Test 10: SkillNodeView RectTransform Verification & No TMP Emoji Fallback Glyphs
         GameObject nodeTestGO = new GameObject("SkillNodeViewTest", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Button), typeof(UnityEngine.UI.Outline));
-        SkillTreeNodeUI nodeUI = nodeTestGO.AddComponent<SkillTreeNodeUI>();
-        Assert.IsNotNull(nodeTestGO.GetComponent<RectTransform>());
+        try
+        {
+            SkillTreeNodeUI nodeUI = nodeTestGO.AddComponent<SkillTreeNodeUI>();
+            Assert.IsNotNull(nodeTestGO.GetComponent<RectTransform>());
 
-        nodeUI.Initialize(testNode, null);
-        // Verify no missing glyphs in formatting
-        Assert.IsFalse(testNode.title.Contains("\U0001F3B2"));
-        Assert.IsFalse(testNode.title.Contains("\u2605"));
+            nodeUI.Initialize(testNode, null);
+            // Verify no missing glyphs in formatting
+            Assert.IsFalse(testNode.title.Contains("\U0001F3B2"));
+            Assert.IsFalse(testNode.title.Contains("\u2605"));
 
-        // Bare click must NOT unlock
-        testNode.isUnlocked = false;
-        nodeUI.OnNodeClicked();
-        Assert.IsFalse(testNode.isUnlocked, "Clicking node directly must NOT unlock without dragging SkillDice");
+            // Bare click must NOT unlock
+            testNode.isUnlocked = false;
+            nodeUI.OnNodeClicked();
+            Assert.IsFalse(testNode.isUnlocked, "Clicking node directly must NOT unlock without dragging SkillDice");
 
-        // Drag socket unlock
-        bool unlocked = nodeUI.TryUnlockViaSkillDice();
-        Assert.IsTrue(unlocked, "TryUnlockViaSkillDice should succeed for root node");
-        Assert.IsTrue(testNode.isUnlocked, "Node must be marked unlocked after SkillDice insertion");
-        Assert.IsTrue(testNode.rolledPip >= 1 && testNode.rolledPip <= 6, "Rolled pip must be within 1..6");
-
-        Object.DestroyImmediate(nodeTestGO);
-        Debug.Log("PASS 10: SkillNodeView drag-to-socket unlocking, click safety, and glyph cleanliness validated.");
+            // Drag socket unlock
+            bool unlocked = nodeUI.TryUnlockViaSkillDice();
+            Assert.IsTrue(unlocked, "TryUnlockViaSkillDice should succeed for root node");
+            Assert.IsTrue(testNode.isUnlocked, "Node must be marked unlocked after SkillDice insertion");
+            Assert.IsTrue(testNode.rolledPip >= 1 && testNode.rolledPip <= 6, "Rolled pip must be within 1..6");
+            Debug.Log("PASS 10: SkillNodeView drag-to-socket unlocking, click safety, and glyph cleanliness validated.");
+        }
+        finally
+        {
+            if (nodeTestGO != null) Object.DestroyImmediate(nodeTestGO);
+        }
 
         // Test 11: Tree Layout Spacing Geometry (No Horizontal Overlap)
         GameObject treeManagerGO = new GameObject("TreeManagerTest");
-        ProceduralSkillTreeManager tm = treeManagerGO.AddComponent<ProceduralSkillTreeManager>();
-        tm.GenerateNewTree(12345);
-
-        // Verify Tier 2 (6 nodes) has sufficient spacing (> 146px card width)
-        var t2Nodes = tm.treeNodes.FindAll(n => n.tier == 2);
-        t2Nodes.Sort((a, b) => a.uiPosition.x.CompareTo(b.uiPosition.x));
-        for (int i = 1; i < t2Nodes.Count; i++)
+        try
         {
-            float deltaX = t2Nodes[i].uiPosition.x - t2Nodes[i - 1].uiPosition.x;
-            Assert.IsTrue(deltaX >= 160f, $"Tier 2 nodes must have >= 160px center spacing to avoid collision (was {deltaX}px)");
-        }
+            ProceduralSkillTreeManager tm = treeManagerGO.AddComponent<ProceduralSkillTreeManager>();
+            tm.GenerateNewTree(12345);
 
-        Object.DestroyImmediate(treeManagerGO);
-        Debug.Log("PASS 11: Skill Tree tier geometry and non-overlapping clearance validated.");
+            // Verify Tier 2 (6 nodes) has sufficient spacing (> 146px card width)
+            var t2Nodes = tm.treeNodes.FindAll(n => n.tier == 2);
+            t2Nodes.Sort((a, b) => a.uiPosition.x.CompareTo(b.uiPosition.x));
+            for (int i = 1; i < t2Nodes.Count; i++)
+            {
+                float deltaX = t2Nodes[i].uiPosition.x - t2Nodes[i - 1].uiPosition.x;
+                Assert.IsTrue(deltaX >= 160f, $"Tier 2 nodes must have >= 160px center spacing to avoid collision (was {deltaX}px)");
+            }
+            Debug.Log("PASS 11: Skill Tree tier geometry and non-overlapping clearance validated.");
+        }
+        finally
+        {
+            if (treeManagerGO != null) Object.DestroyImmediate(treeManagerGO);
+        }
 
         Debug.Log("==== ALL 11 VALIDATION SUITES PASSED CLEANLY! ====");
     }

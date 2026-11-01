@@ -29,17 +29,17 @@ public enum SkillEffectType
 [System.Serializable]
 public class SkillTreeNode
 {
-    public string id;
-    public string title;
-    public string description;
-    public SkillNodeCategory category;
-    public SkillEffectType effectType;
-    public int tier; // 1 to 4
-    public Vector2 uiPosition; // Local anchored position in tree canvas
+    public string id = "";
+    public string title = "";
+    public string description = "";
+    public SkillNodeCategory category = SkillNodeCategory.Stat;
+    public SkillEffectType effectType = SkillEffectType.FlatDamage;
+    public int tier = 1; // 1 to 4
+    public Vector2 uiPosition = Vector2.zero; // Local anchored position in tree canvas
     public List<string> prerequisiteIds = new List<string>();
     public bool isUnlocked = false;
     public int rolledPip = 0; // 1 to 6 once unlocked
-    public float baseValue;
+    public float baseValue = 0f;
 
     public float GetCalculatedValue()
     {

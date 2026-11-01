@@ -193,7 +193,8 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
         if (nodeData == null) return;
         BuildUIHierarchyIfMissing();
 
-        titleText.text = nodeData.title;
+        if (titleText != null)
+            titleText.text = nodeData.title ?? "";
 
         bool canAllocate = ProceduralSkillTreeManager.Instance != null && ProceduralSkillTreeManager.Instance.CanAllocateNode(nodeData);
         bool isUnlocked = nodeData.isUnlocked;
@@ -223,79 +224,120 @@ public class SkillTreeNodeUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             socketPulseTween = null;
         }
 
+        string rawDesc = !string.IsNullOrEmpty(nodeData.description) ? nodeData.description : "+[Val] Power";
+
         if (isUnlocked)
         {
             // Unlocked State: Radiant gold accents, rolled pip displayed, active socket
-            backgroundImage.color = catBg;
-            outline.effectColor = new Color(1f, 0.85f, 0.25f, 1f);
-            outline.effectDistance = new Vector2(2.5f, -2.5f);
+            if (backgroundImage != null) backgroundImage.color = catBg;
+            if (outline != null)
+            {
+                outline.effectColor = new Color(1f, 0.85f, 0.25f, 1f);
+                outline.effectDistance = new Vector2(2.5f, -2.5f);
+            }
 
-            badgeObj.SetActive(true);
-            badgeText.text = $"PIP {nodeData.rolledPip}";
-            badgeText.color = new Color(1f, 0.92f, 0.40f);
-            badgeImage.color = new Color(0.25f, 0.20f, 0.05f, 0.95f);
-            badgeOutline.effectColor = new Color(1f, 0.85f, 0.25f, 1f);
+            if (badgeObj != null) badgeObj.SetActive(true);
+            if (badgeText != null)
+            {
+                badgeText.text = $"PIP {nodeData.rolledPip}";
+                badgeText.color = new Color(1f, 0.92f, 0.40f);
+            }
+            if (badgeImage != null) badgeImage.color = new Color(0.25f, 0.20f, 0.05f, 0.95f);
+            if (badgeOutline != null) badgeOutline.effectColor = new Color(1f, 0.85f, 0.25f, 1f);
 
             string valStr = FormatValue(nodeData.GetCalculatedValue());
-            descText.text = nodeData.description.Replace("[Val]", $"<color=#FFE066><b>{valStr}</b></color>");
-            descText.color = new Color(0.92f, 0.96f, 1f);
+            if (descText != null)
+            {
+                descText.text = rawDesc.Replace("[Val]", $"<color=#FFE066><b>{valStr}</b></color>");
+                descText.color = new Color(0.92f, 0.96f, 1f);
+            }
 
             // Socket: Active Slotted state
-            socketImage.color = new Color(0.18f, 0.15f, 0.05f, 0.95f);
-            socketOutline.effectColor = new Color(1f, 0.85f, 0.25f, 1f);
-            socketText.text = $"<color=#FFD700><b>ACTIVE  [PIP {nodeData.rolledPip}]</b></color>";
-            socketText.fontSize = 10f;
+            if (socketImage != null) socketImage.color = new Color(0.18f, 0.15f, 0.05f, 0.95f);
+            if (socketOutline != null) socketOutline.effectColor = new Color(1f, 0.85f, 0.25f, 1f);
+            if (socketText != null)
+            {
+                socketText.text = $"<color=#FFD700><b>ACTIVE  [PIP {nodeData.rolledPip}]</b></color>";
+                socketText.fontSize = 10f;
+            }
         }
         else if (canAllocate)
         {
             // Ready to Allocate State: Bright glowing socket inviting SkillDice drop
-            backgroundImage.color = Color.Lerp(catBg, Color.black, 0.15f);
-            outline.effectColor = catBorder;
-            outline.effectDistance = new Vector2(2f, -2f);
+            if (backgroundImage != null) backgroundImage.color = Color.Lerp(catBg, Color.black, 0.15f);
+            if (outline != null)
+            {
+                outline.effectColor = catBorder;
+                outline.effectDistance = new Vector2(2f, -2f);
+            }
 
-            badgeObj.SetActive(true);
-            badgeText.text = "READY";
-            badgeText.color = new Color(0.35f, 1f, 0.65f);
-            badgeImage.color = new Color(0.08f, 0.22f, 0.14f, 0.95f);
-            badgeOutline.effectColor = new Color(0.35f, 1f, 0.65f, 0.9f);
+            if (badgeObj != null) badgeObj.SetActive(true);
+            if (badgeText != null)
+            {
+                badgeText.text = "READY";
+                badgeText.color = new Color(0.35f, 1f, 0.65f);
+            }
+            if (badgeImage != null) badgeImage.color = new Color(0.08f, 0.22f, 0.14f, 0.95f);
+            if (badgeOutline != null) badgeOutline.effectColor = new Color(0.35f, 1f, 0.65f, 0.9f);
 
             string rangeStr = GetPotentialRange(nodeData);
-            descText.text = nodeData.description.Replace("[Val]", $"<color=#88FFBB>{rangeStr}</color>");
-            descText.color = new Color(0.85f, 0.92f, 0.98f);
+            if (descText != null)
+            {
+                descText.text = rawDesc.Replace("[Val]", $"<color=#88FFBB>{rangeStr}</color>");
+                descText.color = new Color(0.85f, 0.92f, 0.98f);
+            }
 
             // Socket: Pulsing drop target
-            socketImage.color = new Color(0.10f, 0.25f, 0.18f, 0.95f);
-            socketOutline.effectColor = new Color(0.35f, 1f, 0.65f, 1f);
-            socketText.text = "<color=#38FF88><b>[ + DROP SKILLDICE + ]</b></color>";
-            socketText.fontSize = 9.5f;
+            if (socketImage != null) socketImage.color = new Color(0.10f, 0.25f, 0.18f, 0.95f);
+            if (socketOutline != null) socketOutline.effectColor = new Color(0.35f, 1f, 0.65f, 1f);
+            if (socketText != null)
+            {
+                socketText.text = "<color=#38FF88><b>[ + DROP SKILLDICE + ]</b></color>";
+                socketText.fontSize = 9.5f;
+            }
 
             // Breathing pulse animation on socket
-            socketPulseTween = socketImage.DOFade(0.6f, 0.75f)
-                .SetLoops(-1, LoopType.Yoyo)
-                .SetEase(Ease.InOutSine);
+            if (socketImage != null)
+            {
+                socketPulseTween = socketImage.DOFade(0.6f, 0.75f)
+                    .SetLoops(-1, LoopType.Yoyo)
+                    .SetEase(Ease.InOutSine);
+            }
         }
         else
         {
             // Locked State: Dimmed card, locked socket
-            backgroundImage.color = new Color(0.07f, 0.09f, 0.13f, 0.88f);
-            outline.effectColor = new Color(0.20f, 0.24f, 0.32f, 0.75f);
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            if (backgroundImage != null) backgroundImage.color = new Color(0.07f, 0.09f, 0.13f, 0.88f);
+            if (outline != null)
+            {
+                outline.effectColor = new Color(0.20f, 0.24f, 0.32f, 0.75f);
+                outline.effectDistance = new Vector2(1.5f, -1.5f);
+            }
 
-            badgeObj.SetActive(true);
-            badgeText.text = "LOCK";
-            badgeText.color = new Color(0.55f, 0.60f, 0.70f);
-            badgeImage.color = new Color(0.06f, 0.08f, 0.12f, 0.90f);
-            badgeOutline.effectColor = new Color(0.25f, 0.28f, 0.35f, 0.6f);
+            if (badgeObj != null) badgeObj.SetActive(true);
+            if (badgeText != null)
+            {
+                badgeText.text = "LOCK";
+                badgeText.color = new Color(0.55f, 0.60f, 0.70f);
+            }
+            if (badgeImage != null) badgeImage.color = new Color(0.06f, 0.08f, 0.12f, 0.90f);
+            if (badgeOutline != null) badgeOutline.effectColor = new Color(0.25f, 0.28f, 0.35f, 0.6f);
 
             string rangeStr = GetPotentialRange(nodeData);
-            descText.text = nodeData.description.Replace("[Val]", $"<color=#6A7B95>{rangeStr}</color>");
-            descText.color = new Color(0.55f, 0.60f, 0.70f);
+            if (descText != null)
+            {
+                descText.text = rawDesc.Replace("[Val]", $"<color=#6A7B95>{rangeStr}</color>");
+                descText.color = new Color(0.55f, 0.60f, 0.70f);
+            }
 
             // Socket: Locked recessed bar
-            socketImage.color = new Color(0.05f, 0.07f, 0.10f, 0.75f);
-            socketOutline.effectColor = new Color(0.18f, 0.22f, 0.28f, 0.5f);
-            socketText.text = "<color=#6E7D94>LOCKED (Needs Prereq)</color>";
-            socketText.fontSize = 9f;
+            if (socketImage != null) socketImage.color = new Color(0.05f, 0.07f, 0.10f, 0.75f);
+            if (socketOutline != null) socketOutline.effectColor = new Color(0.18f, 0.22f, 0.28f, 0.5f);
+            if (socketText != null)
+            {
+                socketText.text = "<color=#6E7D94>LOCKED (Needs Prereq)</color>";
+                socketText.fontSize = 9f;
+            }
         }
     }
 
