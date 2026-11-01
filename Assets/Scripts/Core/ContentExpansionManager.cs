@@ -127,7 +127,7 @@ public class ContentExpansionManager : MonoBehaviour
                 "Lifesteals HP on hit and executes wounded foes.",
                 "Vampire Dice",
                 DiceRarity.Epic,
-                6, 11f, 1.85f, 11f, 165, 0.08f,
+                6, 0f, 1.85f, 11f, 150, 0.08f,
                 vampPassive, templatePrefab, templateDropVfx,
                 new List<DiceTag> { DiceTag.Magic, DiceTag.Dark }
             ));
@@ -144,7 +144,7 @@ public class ContentExpansionManager : MonoBehaviour
                 "Mints bonus Gold on hit and scales damage with your Gold.",
                 "Gold Dice",
                 DiceRarity.Rare,
-                6, 9f, 1.80f, 11.5f, 140, 0.06f,
+                6, 0f, 1.80f, 11.5f, 130, 0.06f,
                 goldPassive, templatePrefab, templateDropVfx,
                 new List<DiceTag> { DiceTag.Ranged, DiceTag.Light }
             ));
@@ -161,7 +161,7 @@ public class ContentExpansionManager : MonoBehaviour
                 "Unleashes explosive AoE splash damage around struck targets.",
                 "Nova Dice",
                 DiceRarity.Epic,
-                6, 12f, 2.05f, 10.5f, 170, 0.06f,
+                6, 0f, 2.05f, 10.5f, 150, 0.06f,
                 novaPassive, templatePrefab, templateDropVfx,
                 new List<DiceTag> { DiceTag.Magic, DiceTag.Fire }
             ));
@@ -178,7 +178,7 @@ public class ContentExpansionManager : MonoBehaviour
                 "Buffs adjacent neighbors' Crit Chance and strikes vital thresholds.",
                 "Assassin Dice",
                 DiceRarity.Rare,
-                6, 10f, 1.70f, 13.5f, 150, 0.15f,
+                6, 1f, 1.70f, 13.5f, 140, 0.15f,
                 assassinPassive, templatePrefab, templateDropVfx,
                 new List<DiceTag> { DiceTag.Melee, DiceTag.Dark }
             ));
@@ -229,7 +229,8 @@ public class ContentExpansionManager : MonoBehaviour
         d.description = desc;
         d.rarity = rarity;
         d.sides = sides;
-        d.baseDamage = baseDamage;
+        d.baseDamage = 0f;
+        d.flatDamageBonus = baseDamage;
         d.baseFireInterval = fireInterval;
         d.projectileSpeed = projSpeed;
         d.cost = cost;
@@ -264,12 +265,12 @@ public class ContentExpansionManager : MonoBehaviour
 
         ExtraRelics.Add(BuildRelic(
             "Aegis Buckler",
-            "Gain +25 Shield at the start of every combat.",
+            "Gain +8 Shield at the start of every combat.",
             "Sprites/Relics/AegisBuckler",
             RelicRarity.Rare,
             95,
             RelicEffectType.OnCombatStart,
-            25f
+            8f
         ));
 
         ExtraRelics.Add(BuildRelic(
@@ -284,12 +285,12 @@ public class ContentExpansionManager : MonoBehaviour
 
         ExtraRelics.Add(BuildRelic(
             "Alchemist's Stone",
-            "Merging dice grants +12 Gold and heals +4 HP.",
+            "Merging dice grants +6 Gold and heals +2 HP.",
             "Sprites/Relics/AlchemistsStone",
             RelicRarity.Rare,
             110,
             RelicEffectType.OnDiceMerge,
-            12f
+            6f
         ));
 
         ExtraRelics.Add(BuildRelic(
@@ -416,14 +417,14 @@ public class ContentExpansionManager : MonoBehaviour
         // ---------------- PLANE 1: EMERALD WILDS ----------------
         List<EnemyData> p1 = new List<EnemyData>
         {
-            BuildEnemy("Slime Stalker", EnemyType.Normal, "Sprites/Enemies/Enemy_P1_Slime", 62f, 3f, 2.05f, basePrefab, baseLoot,
+            BuildEnemy("Slime Stalker", EnemyType.Normal, "Sprites/Enemies/Enemy_P1_Slime", 16f, 2f, 2.05f, basePrefab, baseLoot,
                 MakeRegenTrait("Slime Regen", EnemyEventTrigger.On50Percent, 15f)),
-            BuildEnemy("Goblin Raider", EnemyType.Normal, "Sprites/Enemies/Enemy_P1_Goblin", 54f, 4f, 1.75f, basePrefab, baseLoot,
+            BuildEnemy("Goblin Raider", EnemyType.Normal, "Sprites/Enemies/Enemy_P1_Goblin", 14f, 2f, 1.75f, basePrefab, baseLoot,
                 MakeVolleyTrait("Raider Rush", EnemyEventTrigger.On50Percent, 30f)),
-            BuildEnemy("Thorn Golem", EnemyType.Elite, "Sprites/Enemies/Enemy_P1_Elite", 165f, 6f, 2.05f, basePrefab, baseLoot,
+            BuildEnemy("Thorn Golem", EnemyType.Elite, "Sprites/Enemies/Enemy_P1_Elite", 45f, 3.5f, 2.05f, basePrefab, baseLoot,
                 MakeBarrierTrait("Barkskin Ward", EnemyEventTrigger.OnSpawned, 25f),
                 MakeBerserkTrait("Bramble Fury", 1.5f)),
-            BuildEnemy("Treant Overlord", EnemyType.Boss, "Sprites/Enemies/Enemy_P1_Boss", 360f, 8f, 1.90f, basePrefab, baseLoot,
+            BuildEnemy("Treant Overlord", EnemyType.Boss, "Sprites/Enemies/Enemy_P1_Boss", 100f, 5f, 1.90f, basePrefab, baseLoot,
                 MakeBarrierTrait("Ancient Bark", EnemyEventTrigger.On50Percent, 30f),
                 MakeSummonTrait("Sapling Call", EnemyEventTrigger.On50Percent, basePrefab, 2),
                 MakeRegenTrait("Deep Roots", EnemyEventTrigger.On25Percent, 18f))
@@ -433,14 +434,14 @@ public class ContentExpansionManager : MonoBehaviour
         // ---------------- PLANE 2: FROSTSPIRE CITADEL ----------------
         List<EnemyData> p2 = new List<EnemyData>
         {
-            BuildEnemy("Frost Wraith", EnemyType.Normal, "Sprites/Enemies/Enemy_P2_Wraith", 76f, 4.5f, 1.80f, basePrefab, baseLoot,
+            BuildEnemy("Frost Wraith", EnemyType.Normal, "Sprites/Enemies/Enemy_P2_Wraith", 20f, 2.5f, 1.80f, basePrefab, baseLoot,
                 MakeVampiricTrait("Chill Drain", 25f)),
-            BuildEnemy("Glacial Construct", EnemyType.Normal, "Sprites/Enemies/Enemy_P2_Construct", 96f, 4f, 2.15f, basePrefab, baseLoot,
+            BuildEnemy("Glacial Construct", EnemyType.Normal, "Sprites/Enemies/Enemy_P2_Construct", 24f, 2.5f, 2.15f, basePrefab, baseLoot,
                 MakeBarrierTrait("Permafrost Shell", EnemyEventTrigger.OnSpawned, 25f)),
-            BuildEnemy("Cryo Executioner", EnemyType.Elite, "Sprites/Enemies/Enemy_P2_Elite", 215f, 7.5f, 1.85f, basePrefab, baseLoot,
+            BuildEnemy("Cryo Executioner", EnemyType.Elite, "Sprites/Enemies/Enemy_P2_Elite", 55f, 4.5f, 1.85f, basePrefab, baseLoot,
                 MakeBarrierTrait("Glacial Aegis", EnemyEventTrigger.On50Percent, 32f),
                 MakeVolleyTrait("Blizzard Flurry", EnemyEventTrigger.On50Percent, 35f)),
-            BuildEnemy("Lich King Boreas", EnemyType.Boss, "Sprites/Enemies/Enemy_P2_Boss", 480f, 9.5f, 1.80f, basePrefab, baseLoot,
+            BuildEnemy("Lich King Boreas", EnemyType.Boss, "Sprites/Enemies/Enemy_P2_Boss", 120f, 6f, 1.80f, basePrefab, baseLoot,
                 MakeBarrierTrait("Phylactery Ward", EnemyEventTrigger.OnSpawned, 25f),
                 MakeSacrificeTrait("Frozen Thralls", EnemyEventTrigger.On50Percent, basePrefab, 2),
                 MakeVolleyTrait("Winter Tempest", EnemyEventTrigger.On25Percent, 40f))
@@ -450,14 +451,14 @@ public class ContentExpansionManager : MonoBehaviour
         // ---------------- PLANE 3: INFERNAL ABYSS ----------------
         List<EnemyData> p3 = new List<EnemyData>
         {
-            BuildEnemy("Magma Imp", EnemyType.Normal, "Sprites/Enemies/Enemy_P3_Imp", 86f, 5.5f, 1.62f, basePrefab, baseLoot,
+            BuildEnemy("Magma Imp", EnemyType.Normal, "Sprites/Enemies/Enemy_P3_Imp", 25f, 3f, 1.62f, basePrefab, baseLoot,
                 MakeVolleyTrait("Cinder Barrage", EnemyEventTrigger.On50Percent, 35f)),
-            BuildEnemy("Void Reaver", EnemyType.Normal, "Sprites/Enemies/Enemy_P3_Reaver", 108f, 6f, 1.85f, basePrefab, baseLoot,
+            BuildEnemy("Void Reaver", EnemyType.Normal, "Sprites/Enemies/Enemy_P3_Reaver", 28f, 3.5f, 1.85f, basePrefab, baseLoot,
                 MakeVampiricTrait("Void Siphon", 30f)),
-            BuildEnemy("Abyssal Juggernaut", EnemyType.Elite, "Sprites/Enemies/Enemy_P3_Elite", 265f, 9f, 1.80f, basePrefab, baseLoot,
+            BuildEnemy("Abyssal Juggernaut", EnemyType.Elite, "Sprites/Enemies/Enemy_P3_Elite", 65f, 5f, 1.80f, basePrefab, baseLoot,
                 MakeBarrierTrait("Obsidian Bastion", EnemyEventTrigger.OnSpawned, 30f),
                 MakeSummonTrait("Rift Spawn", EnemyEventTrigger.On50Percent, basePrefab, 2)),
-            BuildEnemy("Archdemon Malakor", EnemyType.Boss, "Sprites/Enemies/Enemy_P3_Boss", 640f, 11f, 1.72f, basePrefab, baseLoot,
+            BuildEnemy("Archdemon Malakor", EnemyType.Boss, "Sprites/Enemies/Enemy_P3_Boss", 140f, 7f, 1.72f, basePrefab, baseLoot,
                 MakeBarrierTrait("Hellfire Aegis", EnemyEventTrigger.OnSpawned, 30f),
                 MakeSacrificeTrait("Blood Pact", EnemyEventTrigger.On50Percent, basePrefab, 2),
                 MakeBerserkTrait("Doom Frenzy", 1.75f))

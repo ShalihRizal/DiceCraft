@@ -7,6 +7,7 @@ public enum DiceTag { None, Melee, Ranged, Magic, Fire, Ice, Light, Dark, Suppor
 [System.Serializable]
 public struct DiceTierData {
     public float baseDamage;
+    public float flatDamageBonus;
     public float baseFireInterval;
     public float diceCritChance;
     public float projectileSpeed;
@@ -22,10 +23,13 @@ public class DiceData : ScriptableObject
     public Sprite[] upgradeSprites;
     public GameObject prefab;
     public DiceRarity rarity;
-    public int sides;
+    public int sides = 6;
+    [Tooltip("Legacy field; normalized combat derives base damage from rolled pips (1-6).")]
     public float baseDamage;
+    [Tooltip("Flat bonus added to the rolled pip.")]
+    public float flatDamageBonus = 0f;
     public float baseFireInterval = 2f;
-    public float projectileSpeed = 10f; // New field
+    public float projectileSpeed = 10f;
     public int cost;
     public float luck = 0f;
     public float diceCritChance = 0f;

@@ -3,19 +3,20 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Dice/Passives/Heal")]
 public class HealPassive : DicePassive
 {
-    public float healAmount = 10f;
+    public float healAmount = 3.5f;
 
     public float GetScaledHeal(int level)
     {
-        return Mathf.Round(healAmount * Mathf.Pow(1.85f, Mathf.Max(0, level)) * 10f) / 10f;
+        // Tooltip projection: average roll 3.5 + level flat bonus
+        return Mathf.Round((3.5f + Mathf.Max(0, level) * 1f) * 10f) / 10f;
     }
 
     public override void OnDiceFire(Dice owner, ref float damage, ref bool skipProjectile)
     {
         skipProjectile = true; // Support orb handles visual flight
 
-        int level = (owner != null && owner.runtimeStats != null) ? owner.runtimeStats.upgradeLevel : 0;
-        float scaledHeal = GetScaledHeal(level);
+        // Rolled pip determines base heal (plus upgrade flat bonuses and modifiers)
+        float scaledHeal = Mathf.Max(1f, damage);
 
         var playerHealth = PlayerHealth.Instance != null ? PlayerHealth.Instance : FindAnyObjectByType<PlayerHealth>();
         if (playerHealth != null)

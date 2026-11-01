@@ -118,6 +118,7 @@ public class GameManager : MonoBehaviour
 
     public static void ResetPersistentState()
     {
+        CombatEventBus.Telemetry.ResetRunTelemetry();
         if (DifficultyManager.Instance != null)
             DifficultyManager.Instance.ResetDifficulty();
         if (RelicManager.Instance != null)

@@ -25,11 +25,10 @@ public class GameOverManager : MonoBehaviour
     {
         if (gameOverPanel != null)
         {
-            gameOverPanel.SetActive(false); // Replace legacy panel with rich Run Summary modal
+            gameOverPanel.SetActive(false);
         }
 
-        BuildAndShowRunSummaryModal();
-        Time.timeScale = 0f;
+        RunSummaryManager.ShowRunSummary(false);
     }
 
     private void BuildAndShowRunSummaryModal()

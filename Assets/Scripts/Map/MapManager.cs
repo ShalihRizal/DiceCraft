@@ -698,59 +698,7 @@ public class MapManager : MonoBehaviour
     private void ShowVictoryModal()
     {
         CloseActiveModal();
-        AudioManager.Play(SFXType.Victory, 0f);
-
-        Canvas canvas = FindMainCanvas();
-        if (canvas == null)
-        {
-            GameEvents.RaiseGameOver();
-            return;
-        }
-
-        int shardsEarned = MetaProgressionManager.Instance != null
-            ? MetaProgressionManager.Instance.AwardRunEndShards(true)
-            : 0;
-        int totalShards = MetaProgressionManager.Instance != null
-            ? MetaProgressionManager.Instance.Data.soulShards
-            : shardsEarned;
-        int gold = PlayerCurrency.Instance != null ? PlayerCurrency.Instance.CurrentGold : 0;
-        int relics = RelicManager.Instance != null ? RelicManager.Instance.collectedRelics.Count : 0;
-        int kills = MetaProgressionManager.Instance != null ? MetaProgressionManager.Instance.RunKills : 0;
-
-        activeModalObj = CreateModalCard(
-            canvas.transform,
-            "VICTORY! ALL PLANES CLEARED!",
-            new Color(1f, 0.84f, 0.2f, 1f),
-            $"You conquered all {MaxPlanes} Planes of DiceCraft!\n\n" +
-            $"<color=#A8D8FF>Enemies Defeated:</color> <b>{kills}</b>   |   <color=#A8D8FF>Relics:</color> <b>{relics}</b>   |   <color=#A8D8FF>Gold:</color> <b>{gold}g</b>\n" +
-            $"<size=21><color=#FFD700><b>Soul Shards Earned: +{shardsEarned}</b></color></size> <size=14><color=#88CCFF>(Total: {totalShards})</color></size>",
-            "Play Again (New Run)",
-            new Color(0.18f, 0.68f, 0.36f, 1f),
-            () =>
-            {
-                AudioManager.Play(SFXType.ButtonClick);
-                CloseActiveModal();
-                if (GameManager.Instance != null)
-                    GameManager.Instance.StartFreshRunImmediate();
-            },
-            "Main Menu & Workshop",
-            new Color(0.28f, 0.36f, 0.52f, 1f),
-            () =>
-            {
-                AudioManager.Play(SFXType.ButtonClick);
-                CloseActiveModal();
-                if (GameManager.Instance != null)
-                {
-                    GameManager.Instance.ReloadToMainMenu();
-                }
-                else
-                {
-                    GameManager.ResetPersistentState();
-                    UnityEngine.SceneManagement.SceneManager.LoadScene(
-                        UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
-                }
-            }
-        );
+        RunSummaryManager.ShowRunSummary(true);
     }
 
     private GameObject CreateModalCard(

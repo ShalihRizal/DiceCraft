@@ -16,8 +16,8 @@ MonoBehaviour:
   enemyType: 1
   prefab: {fileID: 0}
   icon: {fileID: 21300000, guid: b7fe2b607bb5e4f429fe7ea471cc1f6c, type: 3}
-  maxHealth: 140
-  damage: 6
+  maxHealth: 45
+  damage: 4
   moveSpeed: 2
   attackInterval: 1.9
   traits:

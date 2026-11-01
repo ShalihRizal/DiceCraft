@@ -18,6 +18,8 @@ public class Dice : MonoBehaviour
     public GameObject vfxPassive;
     public GameObject vfxHighlight; // 💡 Visual for adjacency feedback
 
+    public int currentRolledValue { get; private set; } = 1;
+
     [Header("Data")]
     [SerializeField] private DiceData _diceData;
     public DiceData diceData
@@ -557,24 +559,30 @@ public class Dice : MonoBehaviour
         if (runtimeStats == null) return;
 
         int rolledValue = preRolledValue > 0 ? preRolledValue : Random.Range(1, runtimeStats.diceSides + 1);
-        float amount = runtimeStats.baseDamage * rolledValue;
+        currentRolledValue = rolledValue;
 
-        // Apply Global Damage Multiplier
-        if (GameManager.Instance != null)
-        {
-            amount *= (1f + GameManager.Instance.globalDamageMultiplier);
-        }
+        // --- NORMALIZED DAMAGE FORMULA ---
+        // 1. Base damage strictly equals rolled value (1 to 6)
+        float baseDamage = (float)rolledValue;
 
-        // Apply Relic Damage Multiplier
+        // 2. Flat damage bonuses from upgrades / tier progression
+        float flatBonus = runtimeStats.flatDamageBonus;
+
+        // 3. Percentage modifiers from GameManager and Relics
+        float percentModifier = (GameManager.Instance != null ? GameManager.Instance.globalDamageMultiplier : 0f);
         if (RelicManager.Instance != null)
         {
-            amount *= RelicManager.Instance.GetDamageMultiplier();
+            percentModifier += (RelicManager.Instance.GetDamageMultiplier() - 1f);
         }
 
+        // 4. Multipliers (Critical strikes)
         float bonusCrit = (GameManager.Instance != null ? GameManager.Instance.globalCritChance : 0f)
             + (RelicManager.Instance != null ? RelicManager.Instance.GetBonusCritChance() : 0f);
         bool isCrit = Random.value < (runtimeStats.critChance + bonusCrit);
-        if (isCrit) amount *= 2f;
+        float critMultiplier = isCrit ? 2f : 1f;
+
+        // Final calculated damage: (Base + Flat) * (1 + Percent) * Multiplier
+        float amount = (baseDamage + flatBonus) * (1f + percentModifier) * critMultiplier;
 
         int multicastCount = 1;
         while (Random.value < runtimeStats.multicastChance)

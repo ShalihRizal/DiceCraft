@@ -308,8 +308,8 @@ public class MetaProgressionManager : MonoBehaviour
         return shards;
     }
 
-    public float GetBonusMaxHP() => Data.vitalityLevel * 15f;
-    public int GetBonusStartingGold() => Data.goldLevel * 35 + GetSelectedDeck().bonusGold;
+    public float GetBonusMaxHP() => Data.vitalityLevel * 4f;
+    public int GetBonusStartingGold() => Data.goldLevel * 15 + GetSelectedDeck().bonusGold;
     public float GetBonusDamageMultiplier() => Data.damageLevel * 0.08f;
     public float GetBonusFireRateMultiplier() => Data.fireRateLevel * 0.06f;
 

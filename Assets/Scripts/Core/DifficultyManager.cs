@@ -170,8 +170,8 @@ public class DifficultyManager : MonoBehaviour
         float hpMult = currentHPMultiplier;
         float atkMult = currentATKMultiplier;
 
-        // Only apply additional tier multiplier if the EnemyData has low base HP (< 120)
-        if (data.maxHealth < 120f)
+        // Only apply additional tier multiplier if an Elite/Boss was authored with generic unscaled base HP (<= 20)
+        if (data.maxHealth <= 20f && data.enemyType != EnemyType.Normal)
         {
             switch (data.enemyType)
             {
@@ -196,7 +196,7 @@ public class DifficultyManager : MonoBehaviour
     public float GetScaledHP(float baseHP, EnemyType type = EnemyType.Normal)
     {
         float mult = currentHPMultiplier;
-        if (baseHP < 120f)
+        if (baseHP <= 20f && type != EnemyType.Normal)
         {
             switch (type)
             {

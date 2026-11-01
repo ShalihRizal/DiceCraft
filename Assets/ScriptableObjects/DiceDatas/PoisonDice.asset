@@ -25,7 +25,8 @@ MonoBehaviour:
   prefab: {fileID: 4223228544291816483, guid: 728903fb0cdc97d45a43400c42dd604b, type: 3}
   rarity: 1
   sides: 6
-  baseDamage: 12
+  baseDamage: 0
+  flatDamageBonus: 0
   baseFireInterval: 1.6
   projectileSpeed: 11
   cost: 130

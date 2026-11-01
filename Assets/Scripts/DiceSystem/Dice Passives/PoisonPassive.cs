@@ -30,7 +30,8 @@ public class PoisonPassive : DicePassive
             DiceVFXManager.Instance.PlayPoisonStatusVFX(enemy.transform.position, stacks);
         }
 
-        float dotDamage = Mathf.Max(1f, damageDealt * tickRatio);
+        float dotDamage = Mathf.Max(1f, Mathf.Round(damageDealt * tickRatio));
+        CombatEventBus.RaisePoisonApplied(owner, enemy, enemy.transform.position, stacks, dotDamage);
         enemy.StartCoroutine(ApplyPoisonDoT(enemy, dotDamage, ticks, tickInterval));
     }
 
@@ -43,16 +44,7 @@ public class PoisonPassive : DicePassive
             if (GameManager.Instance != null && !GameManager.Instance.IsCombatActive) yield break;
 
             target.TakeDamage(dmgPerTick);
-            if (DiceVFXManager.Instance != null)
-            {
-                DiceVFXManager.Instance.SpawnFloatingTextAt(
-                    target.transform.position + Vector3.up * 0.2f,
-                    $"PSN {NumberFormatter.FormatNumber(dmgPerTick)}",
-                    new Color(0.55f, 1f, 0.25f),
-                    24,
-                    false
-                );
-            }
+            CombatEventBus.RaisePoisonTick(target, target.transform.position + Vector3.up * 0.2f, dmgPerTick, count - i);
         }
     }
 }

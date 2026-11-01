@@ -271,14 +271,9 @@ public class Enemy : MonoBehaviour
 
         UpdateBossHUDIfActive(false);
 
-        if (actualHealed >= 1f && DiceVFXManager.Instance != null)
+        if (actualHealed >= 1f)
         {
-            DiceVFXManager.Instance.SpawnFloatingTextAt(
-                transform.position + new Vector3(0f, 0.45f, 0f),
-                $"+{NumberFormatter.FormatHP(actualHealed)} HP",
-                new Color(0.35f, 1f, 0.55f),
-                28
-            );
+            CombatEventBus.RaiseHeal(this, transform.position + new Vector3(0f, 0.45f, 0f), actualHealed);
         }
     }
 
@@ -291,6 +286,7 @@ public class Enemy : MonoBehaviour
         {
             if (healthUI != null) healthUI.ShowImmune();
             UpdateBossHUDIfActive(true);
+            CombatEventBus.RaiseDamageBlocked(this, transform.position + Vector3.up * 0.25f, amount);
             return;
         }
 
@@ -301,16 +297,10 @@ public class Enemy : MonoBehaviour
         float remainingDamage = amount;
         if (currentShield > 0f)
         {
-            if (currentShield >= remainingDamage)
-            {
-                currentShield -= remainingDamage;
-                remainingDamage = 0f;
-            }
-            else
-            {
-                remainingDamage -= currentShield;
-                currentShield = 0f;
-            }
+            float absorbed = Mathf.Min(currentShield, remainingDamage);
+            currentShield -= absorbed;
+            remainingDamage -= absorbed;
+            CombatEventBus.RaiseShieldAbsorbed(this, transform.position + Vector3.up * 0.35f, absorbed);
         }
 
         health = Mathf.Max(0f, health - remainingDamage);
@@ -439,6 +429,7 @@ public class Enemy : MonoBehaviour
         }
         
         GameEvents.RaiseEnemyKilled();
+        CombatEventBus.RaiseEnemyKilled(null, this, transform.position);
         
         // Drop loot
         DropLoot();

@@ -132,16 +132,6 @@ public class Projectile : MonoBehaviour
         {
             validToDamage = false;
             player.TakeDamage(damage);
-            if (DiceVFXManager.Instance != null)
-            {
-                DiceVFXManager.Instance.SpawnFloatingTextAt(
-                    transform.position + Vector3.up * 0.25f,
-                    $"-{NumberFormatter.FormatNumber(damage)}",
-                    new Color(1f, 0.28f, 0.28f),
-                    28,
-                    false
-                );
-            }
             gameObject.SetActive(false);
         }
     }
@@ -186,43 +176,31 @@ public class Projectile : MonoBehaviour
         hitEnemy.TakeDamage(damageDealt);
         AudioManager.Play(isCrit ? SFXType.HitCrit : SFXType.HitNormal, 0.06f);
 
-        // 3. Play per-dice elemental impact VFX & spawn damage popup AT THE IMPACT LOCATION
+        // 3. Determine damage type
+        CombatDamageType dmgType = CombatDamageType.Physical;
+        if (sourceDice != null && sourceDice.diceData != null && sourceDice.diceData.passive != null)
+        {
+            if (sourceDice.diceData.passive is FirePassive) dmgType = CombatDamageType.Fire;
+            else if (sourceDice.diceData.passive is IcePassive) dmgType = CombatDamageType.Ice;
+            else if (sourceDice.diceData.passive is ElectroPassive) dmgType = CombatDamageType.Electro;
+            else if (sourceDice.diceData.passive is PoisonPassive) dmgType = CombatDamageType.Poison;
+            else if (sourceDice.diceData.passive is VampirePassive || sourceDice.diceData.passive is AssassinPassive) dmgType = CombatDamageType.Dark;
+        }
+
+        // 4. Emit combat events for presentation & telemetry
+        if (wasImmune)
+        {
+            CombatEventBus.RaiseDamageBlocked(hitEnemy, hitEnemy.transform.position + Vector3.up * 0.25f, damageDealt);
+        }
+        else
+        {
+            CombatEventBus.RaiseDamageDealt(sourceDice, hitEnemy, impactPos, damageDealt, dmgType, isCrit);
+        }
+
+        // 5. Impact visual effect
         if (DiceVFXManager.Instance != null)
         {
             DiceVFXManager.Instance.PlayImpactVFX(impactPos, sourceDice, isCrit);
-
-            if (wasImmune)
-            {
-                DiceVFXManager.Instance.SpawnFloatingTextAt(
-                    hitEnemy.transform.position + Vector3.up * 0.25f,
-                    "IMMUNE",
-                    new Color(0.55f, 0.9f, 1f),
-                    28,
-                    false
-                );
-            }
-            else
-            {
-                DiceVFXManager.DiceVisualTheme theme = sourceDice != null
-                    ? DiceVFXManager.Instance.GetTheme(sourceDice.diceData)
-                    : default;
-
-                Color textCol = isCrit
-                    ? new Color(1f, 0.3f, 0.25f)
-                    : (isMulticast ? new Color(0.35f, 0.95f, 1f) : (sourceDice != null ? Color.Lerp(Color.white, theme.primaryColor, 0.35f) : Color.white));
-
-                string suffix = isCrit ? "!" : "";
-                string display = $"{NumberFormatter.FormatNumber(damageDealt)}{suffix}";
-                int size = isCrit ? 38 : 30;
-
-                DiceVFXManager.Instance.SpawnFloatingTextAt(
-                    impactPos + Vector3.up * 0.18f,
-                    display,
-                    textCol,
-                    size,
-                    isCrit
-                );
-            }
         }
 
         if (hitEffectPrefab != null)

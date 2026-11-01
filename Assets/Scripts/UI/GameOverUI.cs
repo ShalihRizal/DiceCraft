@@ -28,7 +28,9 @@ public class GameOverUI : MonoBehaviour
     void ShowGameOver()
     {
         if (gameOverPanel != null)
-            gameOverPanel.SetActive(true);
+            gameOverPanel.SetActive(false);
+
+        RunSummaryManager.ShowRunSummary(false);
     }
 
     void OnRestartClicked()

@@ -26,6 +26,7 @@ MonoBehaviour:
   rarity: 0
   sides: 6
   baseDamage: 0
+  flatDamageBonus: 0
   baseFireInterval: 2
   projectileSpeed: 10
   cost: 180

@@ -139,12 +139,14 @@ public class DiceTooltip : MonoBehaviour
             }
             else if (data.canAttack)
             {
-                float effectiveDmg = GetEffectiveDamage(data, level, runtime, ownerDice);
                 int sides = runtime != null ? runtime.diceSides : data.sides;
-                float maxRollDmg = effectiveDmg * Mathf.Max(1, sides);
+                float minDmg = GetProjectedDamageForPip(1, data, level, runtime, ownerDice);
+                float maxDmg = GetProjectedDamageForPip(Mathf.Max(1, sides), data, level, runtime, ownerDice);
+                float flat = GetFlatDamageBonus(data, level, runtime);
 
-                damageText.text = $"Damage: <b>{NumberFormatter.FormatNumber(effectiveDmg)}</b>/pip <color=#AAAAAA>({NumberFormatter.FormatNumber(effectiveDmg)}-{NumberFormatter.FormatNumber(maxRollDmg)})</color>";
-                damageText.color = effectiveDmg > data.baseDamage ? new Color(0.45f, 0.95f, 1f) : Color.white;
+                string flatBonusStr = flat > 0f ? $" <color=#88DDFF>(+{flat:F0})</color>" : "";
+                damageText.text = $"Damage per Roll: <b>{minDmg:F0} - {maxDmg:F0}</b>{flatBonusStr}";
+                damageText.color = flat > 0f ? new Color(0.45f, 0.95f, 1f) : Color.white;
                 damageText.gameObject.SetActive(true);
             }
             else
@@ -239,14 +241,15 @@ public class DiceTooltip : MonoBehaviour
             }
             else if (data.canAttack)
             {
-                float curDmg = GetEffectiveDamage(data, currentLevel, simCur, targetDice);
-                float nextDmg = GetEffectiveDamage(data, nextLevel, simNext, targetDice);
-                float diffDmg = nextDmg - curDmg;
                 int sides = simNext.diceSides;
+                float curMin = GetProjectedDamageForPip(1, data, currentLevel, simCur, targetDice);
+                float curMax = GetProjectedDamageForPip(sides, data, currentLevel, simCur, targetDice);
+                float nextMin = GetProjectedDamageForPip(1, data, nextLevel, simNext, targetDice);
+                float nextMax = GetProjectedDamageForPip(sides, data, nextLevel, simNext, targetDice);
 
                 damageText.text =
-                    $"Damage/pip: <color=#CCCCCC>{NumberFormatter.FormatNumber(curDmg)}</color> -> <color=#4DFF88><b>{NumberFormatter.FormatNumber(nextDmg)} (+{NumberFormatter.FormatNumber(diffDmg)})</b></color>\n" +
-                    $"Max Roll ({sides}): <color=#CCCCCC>{NumberFormatter.FormatNumber(curDmg * sides)}</color> -> <color=#FFD700><b>{NumberFormatter.FormatNumber(nextDmg * sides)}</b></color>";
+                    $"Roll 1: <color=#CCCCCC>{curMin:F0}</color> -> <color=#4DFF88><b>{nextMin:F0}</b></color>\n" +
+                    $"Roll {sides}: <color=#CCCCCC>{curMax:F0}</color> -> <color=#FFD700><b>{nextMax:F0}</b></color>";
                 damageText.color = Color.white;
                 damageText.gameObject.SetActive(true);
             }
@@ -405,17 +408,33 @@ public class DiceTooltip : MonoBehaviour
     // =========================================================
     // STAT PROJECTION HELPERS
     // =========================================================
+    private float GetFlatDamageBonus(DiceData data, int level, RuntimeDiceData runtime)
+    {
+        if (runtime != null) return runtime.flatDamageBonus;
+        float starting = data.flatDamageBonus > 0f ? data.flatDamageBonus : (data.baseDamage <= 6f ? data.baseDamage : 0f);
+        return starting + Mathf.Max(0, level) * 1f;
+    }
+
+    private float GetProjectedDamageForPip(int pip, DiceData data, int level, RuntimeDiceData runtime, Dice ownerDice)
+    {
+        float flat = GetFlatDamageBonus(data, level, runtime);
+        float baseDmg = pip + flat;
+        float percent = (GameManager.Instance != null ? GameManager.Instance.globalDamageMultiplier : 0f);
+        if (RelicManager.Instance != null)
+            percent += (RelicManager.Instance.GetDamageMultiplier() - 1f);
+        if (data.passive != null && ownerDice != null)
+            percent += (data.passive.GetProjectedDamageMultiplier(ownerDice) - 1f);
+
+        return Mathf.Max(1f, Mathf.Round(baseDmg * (1f + percent) * 10f) / 10f);
+    }
+
     private float GetEffectiveDamage(DiceData data, int level, RuntimeDiceData runtime, Dice ownerDice)
     {
-        float dmg = runtime != null ? runtime.baseDamage : (data.baseDamage * Mathf.Pow(2.2f, Mathf.Max(0, level)));
-        if (GameManager.Instance != null)
-            dmg *= (1f + GameManager.Instance.globalDamageMultiplier);
-        if (RelicManager.Instance != null)
-            dmg *= RelicManager.Instance.GetDamageMultiplier();
-        if (data.passive != null && ownerDice != null)
-            dmg *= data.passive.GetProjectedDamageMultiplier(ownerDice);
-
-        return Mathf.Round(dmg * 10f) / 10f;
+        // Returns average damage across all pips
+        int sides = runtime != null ? runtime.diceSides : (data != null ? data.sides : 6);
+        float min = GetProjectedDamageForPip(1, data, level, runtime, ownerDice);
+        float max = GetProjectedDamageForPip(Mathf.Max(1, sides), data, level, runtime, ownerDice);
+        return Mathf.Round(((min + max) * 0.5f) * 10f) / 10f;
     }
 
     private float GetEffectiveFireInterval(DiceData data, int level, RuntimeDiceData runtime)
@@ -441,13 +460,14 @@ public class DiceTooltip : MonoBehaviour
 
     private float GetAverageDPS(DiceData data, int level, RuntimeDiceData runtime, Dice ownerDice)
     {
-        float dmgPerPip = GetEffectiveDamage(data, level, runtime, ownerDice);
         int sides = runtime != null ? runtime.diceSides : data.sides;
-        float avgRoll = (1f + Mathf.Max(1, sides)) * 0.5f;
+        float minHit = GetProjectedDamageForPip(1, data, level, runtime, ownerDice);
+        float maxHit = GetProjectedDamageForPip(Mathf.Max(1, sides), data, level, runtime, ownerDice);
+        float avgHit = (minHit + maxHit) * 0.5f;
         float critChance = GetEffectiveCritChance(data, level, runtime);
-        float avgHit = dmgPerPip * avgRoll * (1f + critChance);
+        float expectedHit = avgHit * (1f + critChance);
         float interval = GetEffectiveFireInterval(data, level, runtime);
-        return Mathf.Round((avgHit / Mathf.Max(0.05f, interval)) * 10f) / 10f;
+        return Mathf.Round((expectedHit / Mathf.Max(0.05f, interval)) * 10f) / 10f;
     }
 
     private string BuildCompactUpgradeHint(DiceData data, int level)

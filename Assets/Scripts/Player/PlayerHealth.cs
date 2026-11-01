@@ -6,7 +6,7 @@ using DG.Tweening;
 
 public class PlayerHealth : MonoBehaviour
 {
-    public float maxHealth = 100f;
+    public float maxHealth = 30f;
     public float currentHealth;
 
     public Slider healthSlider;
@@ -143,6 +143,7 @@ public class PlayerHealth : MonoBehaviour
             damage -= absorbed;
 
             GameEvents.RaiseLostShield(absorbed);
+            CombatEventBus.RaiseShieldAbsorbed(this, transform.position + Vector3.up * 0.4f, absorbed);
         }
 
         if (damage > 0)
@@ -150,6 +151,7 @@ public class PlayerHealth : MonoBehaviour
             currentHealth -= damage;
             currentHealth = Mathf.Clamp(currentHealth, 0, maxHealth);
             AudioManager.Play(SFXType.HitNormal, 0.05f);
+            CombatEventBus.RaiseDamageReceived(null, this, transform.position + Vector3.up * 0.2f, damage);
 
             if (barRectTransform != null)
             {
@@ -176,7 +178,10 @@ public class PlayerHealth : MonoBehaviour
         float gained = currentShield - previous;
 
         if (gained > 0f)
+        {
             GameEvents.RaiseGainShield(gained);
+            CombatEventBus.RaiseShieldGained(this, transform.position + Vector3.up * 0.4f, gained);
+        }
 
         UpdateUI();
     }
@@ -196,9 +201,11 @@ public class PlayerHealth : MonoBehaviour
             GameEvents.RaiseOverHeal(overheal);
         }
 
-        if (currentHealth > prev)
+        float actualHealed = currentHealth - prev;
+        if (actualHealed > 0f)
         {
             AudioManager.Play(SFXType.Heal, 0.04f);
+            CombatEventBus.RaiseHeal(this, transform.position + Vector3.up * 0.35f, actualHealed);
         }
 
         UpdateUI();

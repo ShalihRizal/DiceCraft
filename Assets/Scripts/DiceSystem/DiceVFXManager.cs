@@ -75,6 +75,89 @@ public class DiceVFXManager : MonoBehaviour
         LoadSprites();
     }
 
+    void OnEnable()
+    {
+        CombatEventBus.OnDamageDealt += HandleCombatDamageDealt;
+        CombatEventBus.OnDamageReceived += HandleCombatDamageReceived;
+        CombatEventBus.OnDamageBlocked += HandleCombatDamageBlocked;
+        CombatEventBus.OnUnitHealed += HandleCombatHealed;
+        CombatEventBus.OnShieldGained += HandleCombatShieldGained;
+        CombatEventBus.OnShieldAbsorbed += HandleCombatShieldAbsorbed;
+        CombatEventBus.OnPoisonApplied += HandleCombatPoisonApplied;
+        CombatEventBus.OnPoisonTick += HandleCombatPoisonTick;
+        CombatEventBus.OnGoldGained += HandleCombatGoldGained;
+    }
+
+    void OnDisable()
+    {
+        CombatEventBus.OnDamageDealt -= HandleCombatDamageDealt;
+        CombatEventBus.OnDamageReceived -= HandleCombatDamageReceived;
+        CombatEventBus.OnDamageBlocked -= HandleCombatDamageBlocked;
+        CombatEventBus.OnUnitHealed -= HandleCombatHealed;
+        CombatEventBus.OnShieldGained -= HandleCombatShieldGained;
+        CombatEventBus.OnShieldAbsorbed -= HandleCombatShieldAbsorbed;
+        CombatEventBus.OnPoisonApplied -= HandleCombatPoisonApplied;
+        CombatEventBus.OnPoisonTick -= HandleCombatPoisonTick;
+        CombatEventBus.OnGoldGained -= HandleCombatGoldGained;
+    }
+
+    private void HandleCombatDamageDealt(CombatEventPayload p)
+    {
+        Color textCol = p.isCrit ? new Color(1f, 0.28f, 0.22f) : Color.white;
+        switch (p.damageType)
+        {
+            case CombatDamageType.Fire: textCol = p.isCrit ? new Color(1f, 0.35f, 0.15f) : new Color(1f, 0.55f, 0.20f); break;
+            case CombatDamageType.Ice: textCol = new Color(0.40f, 0.88f, 1f); break;
+            case CombatDamageType.Electro: textCol = new Color(0.82f, 0.52f, 1f); break;
+            case CombatDamageType.Poison: textCol = new Color(0.45f, 0.98f, 0.25f); break;
+            case CombatDamageType.Dark: textCol = new Color(0.95f, 0.35f, 0.65f); break;
+        }
+
+        string text = p.isCrit ? $"CRIT! {NumberFormatter.FormatNumber(p.amount)}" : NumberFormatter.FormatNumber(p.amount);
+        int size = p.isCrit ? 36 : 28;
+        SpawnFloatingTextAt(p.worldPosition + Vector3.up * 0.18f, text, textCol, size, p.isCrit);
+    }
+
+    private void HandleCombatDamageReceived(CombatEventPayload p)
+    {
+        SpawnFloatingTextAt(p.worldPosition + Vector3.up * 0.25f, $"-{NumberFormatter.FormatNumber(p.amount)}", new Color(1f, 0.25f, 0.25f), 28, false);
+    }
+
+    private void HandleCombatDamageBlocked(CombatEventPayload p)
+    {
+        SpawnFloatingTextAt(p.worldPosition + Vector3.up * 0.25f, "IMMUNE", new Color(0.55f, 0.9f, 1f), 26, false);
+    }
+
+    private void HandleCombatHealed(CombatEventPayload p)
+    {
+        SpawnFloatingTextAt(p.worldPosition + Vector3.up * 0.35f, $"+{NumberFormatter.FormatHP(p.amount)} HP", new Color(0.35f, 1f, 0.55f), 28, false);
+    }
+
+    private void HandleCombatShieldGained(CombatEventPayload p)
+    {
+        SpawnFloatingTextAt(p.worldPosition + Vector3.up * 0.40f, $"+{NumberFormatter.FormatNumber(p.amount)} SHIELD", new Color(0.40f, 0.85f, 1f), 28, false);
+    }
+
+    private void HandleCombatShieldAbsorbed(CombatEventPayload p)
+    {
+        SpawnFloatingTextAt(p.worldPosition + Vector3.up * 0.35f, $"ABSORB {NumberFormatter.FormatNumber(p.amount)}", new Color(0.65f, 0.92f, 1f), 24, false);
+    }
+
+    private void HandleCombatPoisonApplied(CombatEventPayload p)
+    {
+        SpawnFloatingTextAt(p.worldPosition + Vector3.up * 0.35f, $"+PSN ({p.stacks})", new Color(0.55f, 1f, 0.25f), 24, false);
+    }
+
+    private void HandleCombatPoisonTick(CombatEventPayload p)
+    {
+        SpawnFloatingTextAt(p.worldPosition + Vector3.up * 0.20f, $"[PSN] {NumberFormatter.FormatNumber(p.amount)}", new Color(0.50f, 0.95f, 0.22f), 25, false);
+    }
+
+    private void HandleCombatGoldGained(CombatEventPayload p)
+    {
+        SpawnFloatingTextAt(p.worldPosition + Vector3.up * 0.50f, $"+{p.amount}g", new Color(1f, 0.88f, 0.22f), 28, false);
+    }
+
     void OnApplicationQuit()
     {
         _isShuttingDown = true;
