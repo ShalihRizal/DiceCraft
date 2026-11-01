@@ -5,6 +5,8 @@ using DG.Tweening;
 
 public class DiceDrag : MonoBehaviour
 {
+    private static readonly Collider2D[] s_DragHits = new Collider2D[16];
+
     private Vector3 offset;
     private Vector3 originalPosition;
     private bool isDragging = false;
@@ -97,12 +99,14 @@ public class DiceDrag : MonoBehaviour
         }
 
         // Highlight nearby swappable / mergeable board dice
-        Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, 0.45f);
+        int hitCount = Physics2D.OverlapCircle(transform.position, 0.45f, ContactFilter2D.noFilter, s_DragHits);
         DiceDrag nearestDice = null;
         float bestDist = float.MaxValue;
 
-        foreach (var hit in hits)
+        for (int i = 0; i < hitCount; i++)
         {
+            Collider2D hit = s_DragHits[i];
+            if (hit == null) continue;
             if (hit.CompareTag("Dice") && hit.gameObject != this.gameObject)
             {
                 DiceDrag dd = hit.GetComponent<DiceDrag>();
@@ -363,11 +367,13 @@ public class DiceDrag : MonoBehaviour
 
         if (wasActuallyDragged)
         {
-            Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, 0.45f);
+            int dropHitCount = Physics2D.OverlapCircle(transform.position, 0.45f, ContactFilter2D.noFilter, s_DragHits);
             bool mergeOrSwapOccurred = false;
 
-            foreach (var hit in hits)
+            for (int i = 0; i < dropHitCount; i++)
             {
+                Collider2D hit = s_DragHits[i];
+                if (hit == null) continue;
                 if (hit.CompareTag("Dice") && hit.gameObject != this.gameObject)
                 {
                     DiceDrag otherDice = hit.GetComponent<DiceDrag>();

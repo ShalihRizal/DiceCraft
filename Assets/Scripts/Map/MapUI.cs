@@ -50,7 +50,8 @@ public class MapUI : MonoBehaviour
 
     private void Update()
     {
-        // Runtime Config Update Check
+#if UNITY_EDITOR
+        // Runtime Config Update Check (Editor tuning only)
         if (MapManager.Instance != null && MapManager.Instance.mapConfig != null)
         {
             var config = MapManager.Instance.mapConfig;
@@ -61,6 +62,7 @@ public class MapUI : MonoBehaviour
                 RefreshGridPositions();
             }
         }
+#endif
 
         if (GameManager.Instance == null) return;
 

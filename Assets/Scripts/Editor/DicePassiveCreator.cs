@@ -7,7 +7,7 @@ using System;
 
 public static class DicePassiveCreator
 {
-    private const string ScriptFolder = "Assets/Scripts/Dice/Passives";
+    private const string ScriptFolder = "Assets/Scripts/DiceSystem/Dice Passives";
     private const string AssetFolder = "Assets/GameData/Passives";
 
     private static string lastCreatedAssetPath;

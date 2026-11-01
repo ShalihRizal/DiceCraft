@@ -353,6 +353,8 @@ public class Dice : MonoBehaviour
         }
     }
 
+    private static readonly Collider2D[] s_NeighborHits = new Collider2D[24];
+
     public List<Dice> GetNeighbors(float radius = 1.5f)
     {
         return GetNeighbors(transform.position, radius);
@@ -361,9 +363,11 @@ public class Dice : MonoBehaviour
     public List<Dice> GetNeighbors(Vector3 center, float radius = 1.5f)
     {
         List<Dice> neighbors = new List<Dice>();
-        Collider2D[] hits = Physics2D.OverlapCircleAll(center, radius);
-        foreach (var hit in hits)
+        int count = Physics2D.OverlapCircle(center, radius, ContactFilter2D.noFilter, s_NeighborHits);
+        for (int i = 0; i < count; i++)
         {
+            Collider2D hit = s_NeighborHits[i];
+            if (hit == null) continue;
             Dice d = hit.GetComponent<Dice>();
             if (d != null && d != this)
             {
